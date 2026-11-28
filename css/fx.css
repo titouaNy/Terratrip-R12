@@ -671,7 +671,7 @@ p, li { text-wrap: pretty; }
   .dash-panel { padding: 6px 6px 18px; border-radius: 14px; }
   .tt { --kw: 54px; --kh: 42px; --rw: 54px; }
   .tt .k-main { font-size: 13px; }
-  .tt .k-sub { top: 40%; right: 6px; font-size: 8px; }
+  .tt .k-sub { right: 8px; bottom: 4px; font-size: 8px; }
   .tt .k-dig { font-size: 13px; left: 18px; }
   .tt-pad { gap: 5px 4px; }
   .tt-lcd { min-height: 0; }
