@@ -1,6 +1,6 @@
 # Copilote R12
 
-Application web d’entraînement au Terratrip 303 PLUS et au roadbook, pour préparer le Bab el Raid en Renault 12. Elle fonctionne sur PC et Android, s’installe comme une application et marche **hors connexion** après le premier chargement. Pas de compte : la progression reste dans le navigateur de l’appareil.
+Application web d’entraînement au Terratrip 303 PLUS et au roadbook, pour préparer le Bab el Raid en Renault 12. Elle fonctionne sur PC et Android, s’installe comme une application et marche **hors connexion** après le premier chargement. Pas de compte : la progression reste dans le navigateur de l’appareil. Au premier chargement, l’app elle-même (environ 3 Mo) est enregistrée d’un coup ; les ciels et modèles 3D (environ 45 Mo) se complètent ensuite à chaque ouverture tant qu’il en manque, et la page Aide indique où en est la vue 3D.
 
 > Outil d’entraînement **à l’arrêt**. L’usage d’un téléphone, d’un GPS ou d’un autre équipement pendant le raid dépend du règlement de ton édition.
 

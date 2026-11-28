@@ -19,6 +19,7 @@ const root = document.getElementById('view');
 let cleanup = null;
 let pendingSim = null;
 let deferredInstall = null;
+let extraState = null; // avancement du téléchargement des fichiers 3D : { ok, total }
 
 const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
 
@@ -291,7 +292,11 @@ function help() {
   </section>`;
   const el = root.querySelector('#sw');
   if (!('serviceWorker' in navigator)) el.textContent = 'navigateur sans service worker (pas de mode hors connexion)';
-  else navigator.serviceWorker.getRegistration().then(r => { el.textContent = r && r.active ? 'prête hors connexion ✓' : 'mise en cache en cours (recharge la page)'; });
+  else navigator.serviceWorker.getRegistration().then(r => {
+    if (!r || !r.active) { el.textContent = 'mise en cache en cours (recharge la page)'; return; }
+    const x = extraState;
+    el.textContent = 'prête hors connexion ✓' + (!x ? '' : x.ok >= x.total ? ' · vue 3D complète' : ` · vue 3D : ${x.ok} fichiers sur ${x.total}, la suite se télécharge quand tu as du réseau`);
+  });
 }
 
 // ---------------------------------------------------------------- démarrage
@@ -299,6 +304,9 @@ window.addEventListener('hashchange', route);
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; if ((location.hash || '#/') === '#/') home(); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* pas de mode hors connexion */ });
+  // Complète en arrière-plan les fichiers 3D pas encore en cache (voir sw.js).
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'extra') extraState = e.data; });
+  navigator.serviceWorker.ready.then(r => { if (r.active) r.active.postMessage('fill'); });
 }
 initFx();
 // bouton son de la barre du haut
