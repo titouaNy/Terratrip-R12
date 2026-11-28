@@ -1,7 +1,7 @@
 // Stockage local (sans compte) : profil, historique, leçons, maîtrise, voiture, préférences.
 import { DEFAULT_SETUP, migrateSetup } from './profiles.js';
 
-const K = { setup: 'cr12.setup', hist: 'cr12.history', lessons: 'cr12.lessons', prefs: 'cr12.prefs', mastery: 'cr12.mastery', car: 'cr12.car' };
+const K = { setup: 'cr12.setup', hist: 'cr12.history', lessons: 'cr12.lessons', prefs: 'cr12.prefs', mastery: 'cr12.mastery', car: 'cr12.car', xp: 'cr12.xp' };
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
@@ -27,6 +27,9 @@ export const store = {
   saveMastery(m) { write(K.mastery, m); },
   car() { return Object.assign({ items: {} }, read(K.car, {})); },
   saveCar(c) { write(K.car, c); },
+  // expérience et niveaux (js/xp.js)
+  xp() { return read(K.xp, null); },
+  saveXp(x) { write(K.xp, x); },
   prefs() { return Object.assign({ speech: false, timeScale: 1 }, read(K.prefs, {})); },
   savePrefs(p) { write(K.prefs, p); },
 };

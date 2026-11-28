@@ -52,7 +52,7 @@ Un téléphone n’installe une application web que si elle est servie en **http
 
 ## Vérifications faites avant livraison
 
-Tests automatiques (`npm test`, Node.js 22 ou plus récent, 37 tests, tous réussis, relancés par GitHub à chaque modification) :
+Tests automatiques (`npm test`, Node.js 22 ou plus récent, 44 tests, tous réussis, relancés par GitHub à chaque modification) :
 - pédagogie : chaque « Montre-moi » réussit vraiment son exercice, parasites, révisions espacées, séance du jour, liens du débriefing, calculs d’étalonnage ;
 - leçons : chaque exercice peut s’ouvrir directement et se refaire après une erreur (CLR trop tôt, FRZ ou ± de trop, PROBE maintenu, TOP raté) ;
 - banc de roulage des leçons : il repart de zéro à chaque étape et roule jusqu’à son arrêt automatique, même après une démonstration ;

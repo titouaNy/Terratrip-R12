@@ -7,6 +7,7 @@ import { Terratrip, fmtDist, fmtHMS, fmtMS } from './device.js';
 import { mountDevice, KEY_NAMES } from './device-ui.js';
 import { deviceConfig } from './profiles.js';
 import { store } from './storage.js';
+import { award, PTS, lessonXp, xpState } from './xp.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const has = (ev, type, f = () => true) => ev.some(e => e.type === type && f(e));
@@ -40,6 +41,14 @@ const NOOP = {
 };
 
 const N = (k) => `<kbd>${esc(KEY_NAMES[k] || k)}</kbd>`;
+// Mise en forme des consignes : une phrase d'entrée, des lignes « touche → effet », un encadré « À retenir ».
+const lead = (h) => `<p class="lead-in">${h}</p>`;
+const keys = (rows) => `<dl class="keymap">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const howto = (items) => `<ol class="howto">${items.map(x => `<li>${x}</li>`).join('')}</ol>`;
+const cycle = (items) => `<p class="cycle">${items.map(x => `<span>${x}</span>`).join('<i aria-hidden="true">→</i>')}</p>`;
+const retiens = (h) => `<p class="retiens"><b>À retenir</b>${h}</p>`;
+const piege = (h) => `<p class="piege"><b>Piège</b>${h}</p>`;
+const more = (h) => `<details class="more"><summary>Pour aller plus loin</summary>${h}</details>`;
 /** Vrai si l'appareil a été coupé au moins 5 s (temps simulé) puis rallumé. */
 export const powerCycled = (ev) => { let off = null; for (const e of ev) { if (e.type === 'power_off') off = e; else if (e.type === 'power_on' && off && e.simT - off.simT >= 5) return true; } return false; };
 const ensureC2 = (d, v) => { if (Math.abs(d.cal[1] - v) > 3) d.cal[1] = v; d.calSel = 1; };
@@ -48,7 +57,13 @@ export const LESSONS = [
   {
     id: 'prise-en-main', cat: 'Appareil', title: 'Prise en main', dur: '4 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>Avant chaque départ : allumer, vérifier l’écran, la sonde et le numéro d’étalonnage.</p><ul><li><b>Interrupteur</b> : il n’y a pas de touche marche/arrêt. D’après le mode d’emploi, l’interrupteur est sur le boîtier, en haut à droite (en haut = arrêt, en bas = marche). Sur une voiture, il peut être caché par le panneau où le boîtier est encastré, ou remplacé par un interrupteur au tableau de bord.</li><li>Les 10 touches bleues ont <b>deux rôles</b> : leur fonction (FRZ, CAL, TSD…) et un chiffre rouge (1…0) pour les saisies.</li><li>${N('DIS')} : total en haut, partiel en bas. ${N('TIME')} : heure et chrono. ${N('TSD')} : écrans de régularité.</li><li>${N('CLR')} : le <b>total</b> (maintenu 3 s). ${N('ENTER')} : le <b>partiel</b> (immédiat) et « valider » dans les saisies.</li></ul><p class="small">À l’allumage, le Terratrip reprend ce qu’il affichait : il garde l’heure, le chrono, le total et le partiel.</p>` },
+      { t: 'info', title: 'Le boîtier en un coup d’œil', html: `${lead('Avant chaque départ : allume, puis vérifie l’écran, la sonde et le numéro d’étalonnage.')}${keys([
+        ['Interrupteur', 'Marche / arrêt. Pas de touche pour ça : c’est un levier sur le boîtier, en haut à droite (en bas = marche).'],
+        [N('DIS'), 'Les distances : total en haut, partiel en bas.'],
+        [N('TIME'), 'L’heure et le chrono.'],
+        [N('TSD'), 'Les écrans de régularité.'],
+        [N('CLR'), 'Efface le <b>total</b>, en le maintenant 3 s.'],
+        [N('ENTER'), 'Remet le <b>partiel</b> à zéro (immédiat) et valide les saisies.']])}${retiens('Chaque touche bleue a deux rôles : sa fonction (FRZ, CAL, TSD…) et un chiffre rouge (1…0) pour les saisies.')}${more('<p>Sur une voiture, l’interrupteur peut être caché par le panneau où le boîtier est encastré, ou remplacé par un interrupteur au tableau de bord (d’après le mode d’emploi, sur le boîtier : en haut = arrêt, en bas = marche).</p><p>À l’allumage, le Terratrip reprend ce qu’il affichait : il garde l’heure, le chrono, le total et le partiel.</p>')}` },
       { t: 'task', title: 'À toi : allume l’appareil', html: `<p>L’appareil est éteint. Allume-le.</p>`, setup: (d) => { d.setSwitch(false); }, check: (c) => c.dev.on, expect: 'Écran allumé : TOTAL en haut, PARTIEL en bas.', hint: `Clique sur le petit interrupteur noir à droite du boîtier (ou touche I du clavier).` },
       { t: 'task', title: 'À toi : fais le tour des écrans', html: `<p>Affiche l’écran ${N('TIME')}, puis ${N('TSD')}, puis reviens sur ${N('DIS')}.</p>`, check: (c) => c.ev.some(e => e.type === 'screen' && e.screen === 'TIME') && c.ev.some(e => e.type === 'screen' && /^TSD/.test(e.screen)) && c.dev.mode === 'DIS', expect: 'Retour sur DIS après TIME et TSD.', hint: 'Chaque écran a sa touche : TIME (7), TSD (3), DIS (5).' },
       { t: 'quiz', title: 'La touche piège', q: 'Que fait la touche « 0 » (PROBE) maintenue 3 secondes ?', choices: [
@@ -60,7 +75,9 @@ export const LESSONS = [
   {
     id: 'total-partiel', cat: 'Roadbook', title: 'Total et partiel', dur: '5 min', always: true,
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>Chaque case du roadbook donne deux distances :</p><ul><li><b>Distance totale</b> (gros chiffre) : depuis le départ. Elle se compare au <b>TOTAL</b> (afficheur du haut).</li><li><b>Distance partielle</b> (petit chiffre) : depuis la case précédente. Elle se compare au <b>PARTIEL</b> (afficheur du bas).</li></ul><p>On remet le <b>partiel</b> à zéro à <b>chaque case</b> avec ${N('ENTER')}. Le <b>total</b> se remet à zéro au départ seulement (${N('CLR')} maintenu 3 s).</p>` },
+      { t: 'info', title: 'Deux distances par case', html: `${lead('Chaque case du roadbook donne deux distances. Chacune se lit sur son afficheur.')}${keys([
+        ['<b>Gros chiffre</b><small>distance totale</small>', 'Depuis le départ. Compare-la au <b>TOTAL</b>, en haut.'],
+        ['<b>Petit chiffre</b><small>distance partielle</small>', 'Depuis la case précédente. Compare-la au <b>PARTIEL</b>, en bas.']])}${retiens(`Partiel à zéro à <b>chaque case</b> : ${N('ENTER')}. Total à zéro <b>au départ seulement</b> : ${N('CLR')} maintenu 3 s.`)}` },
       { t: 'demo', title: 'Démonstration', html: '<p>On roule 0,65 km, puis on remet le partiel à zéro. Observe : le total ne bouge pas.</p>', setup: (d) => { d.total = 4.75; d.inter = 0; }, seq: [{ roll: 0.65, say: 'On roule 0,65 km : TOTAL 5,40, PARTIEL 0,65.' }, { k: 'ENTER', say: 'CLR du bas : PARTIEL 0,00. Le TOTAL reste à 5,40.' }] },
       { t: 'task', title: 'À toi : la case 7', html: `<p>La case 7 est à <b>5,40 km</b> du départ et à <b>0,65 km</b> de la case précédente. Roule avec le banc jusqu’à ce que le PARTIEL affiche 0,65, arrête-toi, puis prépare la case suivante.</p>`, setup: (d, b) => { d.total = 4.75; d.inter = 0; b.stopAt = 0.65; }, check: (c) => has(c.ev, 'clear_inter', e => e.before > 0.6 && e.before < 0.7) && near(c.dev.total, 5.40, 0.02) && near(c.dev.inter, 0, 0.005), expect: 'TOTAL 5,40 · PARTIEL 0,00', hint: `Le banc s’arrête à 0,65 tout seul. Ensuite, ${N('ENTER')}.` },
       { t: 'quiz', title: 'À l’approche', q: 'La case 7 est à 5,40 km du départ et à 0,65 km de la case précédente. Quel compteur regardes-tu à l’approche ?', choices: [
@@ -76,7 +93,7 @@ export const LESSONS = [
   {
     id: 'etalonnage-auto', cat: 'Appareil', title: 'Étalonner sur 1 km (méthode 0100)', dur: '8 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>Le <b>numéro d’étalonnage</b> est le nombre d’impulsions que la sonde envoie par kilomètre. Il dépend de la circonférence réelle du pneu.</p><p><b>Revérifie après</b> : changement de pneus, de pression ou de charge importante, changement de sonde, et dès que l’écart avec le roadbook grandit au fil des kilomètres.</p><p><b>Méthode du mode d’emploi</b> : numéro <b>0100</b>, partiel à zéro, rouler <b>exactement 1 km</b>. Le partiel affiche alors le numéro à taper (22,84 → 2284).</p><p class="small">Astuce : fais la mesure dans <b>C2</b> pour garder ton ancien numéro dans C1. Il n’y a pas de réglage d’unité : un numéro par km donne des km.</p>` },
+      { t: 'info', title: 'Le numéro d’étalonnage', html: `${lead('Le numéro d’étalonnage, c’est le nombre d’impulsions que la sonde envoie par kilomètre. Il dépend de la taille réelle du pneu.')}<p class="sub">La méthode du mode d’emploi :</p>${howto(['Mets le numéro <b>0100</b>.', 'Remets le partiel à zéro.', 'Roule <b>exactement 1 km</b>.', 'Le partiel affiche le numéro à taper : 22,84 → <b>2284</b>.'])}${retiens('Revérifie après un changement de pneus, de pression, de charge ou de sonde, et dès que l’écart avec le roadbook grandit au fil des kilomètres.')}${more('<p>Fais la mesure dans <b>C2</b> pour garder ton ancien numéro dans C1.</p><p>Il n’y a pas de réglage d’unité : un numéro par km donne des km.</p>')}` },
       { t: 'task', title: 'À toi : 0100 dans C2', html: `<ol><li>${N('CAL')} : le numéro en service s’affiche (C1).</li><li>${N('CAL')} encore, dans les 3 s : C2 s’affiche.</li><li>${N('CALSET')}, tape <b>0 1 0 0</b>, puis ${N('ENTER')}.</li></ol>`, setup: (d) => { d.cal = [2196, 2196]; d.calSel = 0; }, check: (c) => c.dev.cal[1] === 100 && c.dev.calSel === 1 && !c.dev.entry, expect: 'Indicateur C2 en haut de l’écran ; C2 = 0100.', hint: 'Si tu attends plus de 3 s entre CAL et CAL SET, l’affichage CAL disparaît : recommence.' },
       { t: 'task', title: 'À toi : roule 1,000 km', html: `<p>Remets le partiel à zéro sur la première borne : le banc roule alors exactement 1,000 km. Lis le partiel à l’arrivée.</p>`, setup: (d, b) => { b.ppk = 2310; ensureC2(d, 100); b.stopAt = 1.0; b.dist = 0; b.armOnClear = true; b.rolling = true; }, check: (c) => c.bench.done && near(c.dev.inter, 23.10, 0.03), expect: 'PARTIEL ≈ 23,10 : ta sonde donne 2310 impulsions par km.', hint: `${N('ENTER')} pour lancer la base.` },
       { t: 'task', title: 'À toi : tape le numéro lu', html: `<p>Le partiel affiche <b>23,10</b>. Entre <b>2310</b> dans C2 : ${N('CAL')} (C2 = 0100 s’affiche), ${N('CALSET')}, <b>2 3 1 0</b>, ${N('ENTER')}.</p>`, setup: (d, b) => { b.ppk = 2310; d.cal[1] = 100; d.calSel = 1; d.inter = 23.10; }, check: (c) => Math.abs(c.dev.cal[1] - 2310) <= 3 && c.dev.calSel === 1 && !c.dev.entry, expect: 'C2 = 2310, en service.', hint: 'Une erreur de chiffre ? CLR du haut, puis recommence par CAL.' },
@@ -90,7 +107,10 @@ export const LESSONS = [
   {
     id: 'etalonnage-manuel', cat: 'Appareil', title: 'Deux numéros : C1 et C2', dur: '5 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>Le 303 PLUS garde <b>deux numéros d’étalonnage</b> (C1 et C2) : par exemple pneus neufs et pneus usés, ou mesure en cours dans C2 et ancien numéro dans C1.</p><ul><li>${N('CAL')} : le numéro en service s’affiche 3 s.</li><li>${N('CAL')} à nouveau dans les 3 s : l’autre numéro. <b>Le numéro resté affiché 3 s sans appui devient celui utilisé.</b></li><li>${N('CALSET')} pendant l’affichage : taper un nouveau numéro, ${N('ENTER')} pour valider, ${N('CLR')} pour revenir au numéro d’origine.</li></ul><p>Pour corriger un numéro : <b>nouveau = ancien × distance affichée ÷ distance réelle</b>.</p>` },
+      { t: 'info', title: 'C1, C2 et la touche CAL', html: `${lead('Le 303 PLUS garde deux numéros, C1 et C2 : par exemple pneus neufs et pneus usés, ou l’ancien numéro dans C1 et une mesure en cours dans C2.')}${keys([
+        [N('CAL'), 'Affiche le numéro en service pendant 3 s.'],
+        [`${N('CAL')} <small>encore, dans les 3 s</small>`, 'Affiche l’autre numéro.'],
+        [N('CALSET'), `Pendant l’affichage : tape un nouveau numéro, puis ${N('ENTER')} pour valider. ${N('CLR')} revient au numéro d’origine.`]])}${retiens('Le numéro resté affiché 3 s sans appui devient celui utilisé.')}<p class="formule"><small>Pour corriger un numéro</small>nouveau = ancien × distance affichée ÷ distance réelle</p>` },
       { t: 'quiz', title: 'Calcul', q: 'Base de 1,50 km. Le Terratrip affiche 1,45 avec un numéro de 2200. Nouveau numéro ?', choices: [
         { t: '2127', ok: true, why: '2200 × 1,45 ÷ 1,50 = 2126,7 → 2127. Il ne comptait pas assez : il faut moins d’impulsions par km.' },
         { t: '2276', why: 'C’est le calcul inverse (× 1,50 ÷ 1,45).' },
@@ -106,7 +126,9 @@ export const LESSONS = [
   {
     id: 'gel', cat: 'Appareil', title: 'Geler l’affichage (FRZ)', dur: '4 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>${N('FRZ')} fige les deux distances pour lire calmement ou noter un chiffre. Un <b>« F »</b> s’affiche à gauche du total.</p><p><b>En interne, le total continue de compter et le partiel repart de zéro</b> au moment du gel. Second appui sur FRZ : l’affichage reprend en direct. FRZ remet aussi la <b>moyenne</b> (TSD 4) à zéro.</p><p>Regarde le panneau <b>Mémoire interne</b> sous l’appareil : il montre ce que le boîtier compte vraiment.</p>` },
+      { t: 'info', title: 'Ce que fait FRZ', html: `${lead(`${N('FRZ')} fige les deux distances pour lire calmement ou noter un chiffre. Un <b>« F »</b> s’affiche à gauche du total.`)}${keys([
+        ['Pendant le gel', 'En interne, le total continue de compter et le partiel repart de zéro.'],
+        [`${N('FRZ')} <small>à nouveau</small>`, 'L’affichage reprend en direct.']])}${piege('FRZ remet aussi la <b>moyenne</b> (TSD 4) à zéro.')}<p class="tip">Regarde le panneau <b>Mémoire interne</b> sous l’appareil : il montre ce que le boîtier compte vraiment.</p>` },
       { t: 'task', title: 'À toi : gèle, roule, relance', html: `<p>Lance le banc. Appuie sur ${N('FRZ')}, laisse rouler au moins 300 m en regardant la mémoire interne, puis relance avec ${N('FRZ')}.</p>`, setup: (d, b) => { d.total = 2.10; d.inter = 0.45; b.stopAt = null; }, check: (c) => { let on = null; for (const e of c.ev) { if (e.type === 'frz_on') on = e; else if (e.type === 'frz_off' && on && e.total - on.total >= 0.29) return true; } return false; }, expect: 'Après la relance : le TOTAL a avancé de 0,30 au moins ; le PARTIEL indique la distance parcourue depuis le gel.', hint: 'Le premier FRZ fige, le second relance.' },
       { t: 'quiz', title: 'Le piège', q: 'Le « F » est affiché depuis 2 km sans que tu t’en rendes compte. Que se passe-t-il ?', choices: [
         { t: 'Je lis des chiffres immobiles alors que la voiture avance : je rate la case', ok: true, why: 'Surveille le « F ». Le comptage interne, lui, n’est pas perdu : relance avec FRZ.' },
@@ -117,7 +139,7 @@ export const LESSONS = [
   {
     id: 'correction', cat: 'Appareil', title: 'Recaler le total : DIS SET', dur: '5 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p><b>DIS SET</b> règle le TOTAL sur la distance d’une case dont tu es <b>sûr</b> (repère confirmé) : après un détour, une panne, un effacement ou un étalonnage.</p><p>${N('DISSET')} : le total affiche 0,00. Tape jusqu’à 5 chiffres (3,52 km = 0 0 3 5 2), puis ${N('ENTER')}. Erreur de frappe : ${N('CLR')} et recommence.</p><p class="small">Le 303 PLUS n’a pas de touche de correction fine (± 10 m) : on recale toujours sur un repère.</p>` },
+      { t: 'info', title: 'Recaler sur un repère sûr', html: `${lead('DIS SET règle le TOTAL sur la distance d’une case dont tu es <b>sûr</b> : après un détour, une panne, un effacement ou un étalonnage.')}${howto([`${N('DISSET')} : le total affiche 0,00.`, 'Tape jusqu’à 5 chiffres : 3,52 km = <b>0 0 3 5 2</b>.', `${N('ENTER')} pour valider.`])}${retiens(`Faute de frappe ? ${N('CLR')}, et la saisie repart de 0,00.`)}${more('<p>Le 303 PLUS n’a pas de touche de correction fine (± 10 m) : on recale toujours sur un repère.</p>')}` },
       { t: 'task', title: 'À toi : recale sur la case 9', html: `<p>Tu es arrêté à la case 9, confirmée à <b>3,52 km</b>. Ton total affiche 3,47. Recale-le.</p>`, setup: (d) => { d.total = 3.47; d.inter = 0; }, check: (c) => near(c.dev.total, 3.52, 0.0005) && has(c.ev, 'disset'), expect: 'TOTAL 3,52', hint: `${N('DISSET')}, puis 0 0 3 5 2, puis ${N('ENTER')}.` },
       { t: 'quiz', title: 'Erreur de frappe', q: 'Pendant DIS SET, tu tapes un mauvais chiffre.', choices: [
         { t: 'CLR du haut : la saisie repart de 0,00, je retape', ok: true, why: 'C’est la correction prévue par le mode d’emploi.' },
@@ -132,14 +154,14 @@ export const LESSONS = [
   {
     id: 'inverse', cat: 'Appareil', title: 'Comptage inverse (±)', dur: '3 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>${N('PM')} alterne comptage croissant et décroissant. En décroissant, un <b>« - »</b> s’affiche à gauche du total. Utile pour revenir en arrière vers un repère dont tu connais l’écart (ex. : tu as dépassé une case de 0,40 km).</p><p class="small">Le mode d’emploi ne dit pas si le partiel suit le sens : le simulateur l’applique au total et au partiel (hypothèse signalée).</p><p><b>Erreur classique</b> : oublier de repasser en comptage croissant.</p>` },
+      { t: 'info', title: 'Compter à l’envers', html: `${lead(`${N('PM')} alterne comptage croissant et décroissant. En décroissant, un <b>« - »</b> s’affiche à gauche du total.`)}<p>C’est utile pour revenir vers un repère dont tu connais l’écart, par exemple une case dépassée de 0,40 km.</p>${piege('Oublier de repasser en comptage croissant.')}${more('<p>Le mode d’emploi ne dit pas si le partiel suit le sens : le simulateur l’applique au total et au partiel (hypothèse signalée).</p>')}` },
       { t: 'task', title: 'À toi : revenir de 0,40', html: `<p>Tu as dépassé le repère de <b>0,40 km</b> (partiel 0,40). Passe en comptage décroissant : le banc recule jusqu’à ce que le partiel affiche 0,00 et s’arrête tout seul. Puis repasse en comptage croissant.</p>`, setup: (d, b) => { d.inter = 0.40; d.total = 6.30; d.dir = 1; b.stopAt = 0.40; b.armOnDir = true; b.rolling = true; }, check: (c) => has(c.ev, 'dir', e => e.dir === -1) && c.bench.done && near(c.dev.inter, 0, 0.01) && c.dev.dir === 1, expect: 'PARTIEL 0,00, plus de « - » à gauche du total.', hint: '± une fois (appui bref), rouler, puis ± à nouveau.' },
     ],
   },
   {
     id: 'sonde', cat: 'Appareil', title: 'Sélection de la sonde (PROBE)', dur: '3 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>${N('PROBE')} (appui bref) : <b>sonde 1 → sondes coupées → sonde 2</b> (si une seconde sonde est installée). L’écran indique la sonde utilisée (P1, P OFF, P2).</p><p>Un appui de trop en roulant et plus rien n’est compté. <b>Attention</b> : maintenue 3 s, cette même touche (le « 0 ») remet <b>tout</b> à zéro.</p>` },
+      { t: 'info', title: 'La touche PROBE', html: `${lead(`Un appui bref sur ${N('PROBE')} change de sonde. L’écran indique celle qui compte.`)}${cycle(['<b>P1</b> sonde 1', '<b>P OFF</b> rien ne compte', '<b>P2</b> sonde 2, si installée'])}${piege('Un appui de trop en roulant, et plus rien n’est compté. Maintenue 3 s, cette même touche (le « 0 ») remet <b>tout</b> à zéro.')}` },
       { t: 'task', title: 'À toi : le compteur ne bouge plus', html: `<p>Le banc roule mais la distance n’augmente pas. Trouve pourquoi et remets la <b>sonde 1</b>.</p>`, setup: (d, b) => { d.probe = 'off'; b.rolling = true; b.stopAt = null; }, check: (c) => c.dev.probe === '1' && c.bench.rolling && !has(c.ev, 'reset_all'), expect: 'Indicateur P1 et distance qui augmente.', hint: 'Regarde l’indicateur en haut à gauche de l’écran. Appui bref sur PROBE.' },
       { t: 'quiz', title: 'Le doigt resté sur PROBE', q: 'En course, tu as maintenu PROBE 3 s par erreur : tout est à zéro. Que fais-tu ?', choices: [
         { t: 'Au prochain repère sûr : DIS SET sur sa distance, partiel à zéro ; puis TIME SET pour l’heure', ok: true, why: 'Le total et l’heure se retrouvent ; le chrono de secteur est perdu : utilise ta montre.' },
@@ -150,7 +172,10 @@ export const LESSONS = [
   {
     id: 'chrono', cat: 'Appareil', title: 'Heure et chronomètre', dur: '6 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>Au départ d’un secteur de régularité, le chrono part au <b>TOP</b> donné selon les consignes de l’organisation.</p><ul><li>${N('TIME')} : heure en haut, chrono en bas (jusqu’à 59:59).</li><li>${N('ENTER')} : départ ; puis chaque appui <b>fige</b> le chrono à l’écran (il continue en interne) ou le remet <b>en direct</b>. Maintenu 3 s : zéro.</li><li>${N('TIMESET')} : jusqu’à 4 chiffres (09:41 = 0 9 4 1), ${N('ENTER')} démarre l’heure. Heure invalide : « Erreur ».</li><li>Sur <b>TSD 1</b> (chrono + partiel), c’est le ${N('CLR')} qui commande le chrono, et le ${N('ENTER')} qui remet le partiel à zéro.</li></ul>` },
+      { t: 'info', title: 'Heure et chrono', html: `${lead('Au départ d’un secteur de régularité, le chrono part au <b>TOP</b> donné par l’organisation.')}${keys([
+        [N('TIME'), 'Heure en haut, chrono en bas (jusqu’à 59:59).'],
+        [`${N('ENTER')} <small>sur l’écran TIME</small>`, 'Départ, puis chaque appui fige le chrono à l’écran (il continue en interne) ou le remet en direct. Maintenu 3 s : zéro.'],
+        [N('TIMESET'), `Règle l’heure : jusqu’à 4 chiffres (09:41 = 0 9 4 1), puis ${N('ENTER')} la démarre. Heure invalide : « Erreur ».`]])}${retiens(`Sur <b>TSD 1</b>, les rôles changent : ${N('CLR')} commande le chrono, ${N('ENTER')} remet le partiel à zéro.`)}` },
       { t: 'task', title: 'À toi : règle l’heure à 09:41', html: `<p>${N('TIMESET')}, <b>0 9 4 1</b>, ${N('ENTER')}.</p>`, setup: (d) => { d.clockOffset = 7 * 3600 + 12 * 60 - d.simT; }, check: (c) => has(c.ev, 'time_set', e => e.tod === 9 * 3600 + 41 * 60) && !c.dev.entry, expect: 'Heure 09:41:00 qui tourne (écran TIME).', hint: 'Pour voir l’heure : TIME.' },
       { t: 'task', title: 'À toi : départ, figé, direct, zéro', html: `<p>Sur l’écran ${N('TIME')} : lance le chrono, fige-le à l’écran, remets-le en direct, puis remets-le à zéro.</p>`, setup: (d) => { d.mode = 'DIS'; d.sw = { running: false, start: 0, acc: 0, held: null }; }, check: (c) => { const i = c.ev.findIndex(e => e.type === 'sw_start'); const j = c.ev.findIndex((e, k) => k > i && e.type === 'sw_hold'); const k2 = c.ev.findIndex((e, k) => k > j && e.type === 'sw_live'); const z = c.ev.findIndex((e, k) => k > k2 && e.type === 'sw_reset'); return i >= 0 && j > i && k2 > j && z > k2 && !c.dev.sw.running; }, expect: 'CHRONO 00:00, arrêté.', hint: 'CLR du bas : départ, figé, direct. Zéro : CLR du bas maintenu 3 s.' },
       { t: 'task', title: 'À toi : le TOP sur TSD 1', html: `<p>Passe sur <b>TSD 1</b>. Au TOP : lance le chrono <b>et</b> remets le partiel à zéro, en moins de 5 secondes.</p>`, setup: (d) => { d.mode = 'DIS'; d.tsd = 1; d.sw = { running: false, start: 0, acc: 0, held: null }; d.inter = 0.73; }, check: (c) => { const S = c.ev.filter(e => e.type === 'sw_start' && e.screen === 'TSD1'); const Z = c.ev.filter(e => e.type === 'clear_inter' && e.screen === 'TSD1'); return c.dev.sw.running && S.some(s => Z.some(z => Math.abs(s.simT - z.simT) <= 5)); }, expect: 'CHRONO qui tourne, PARTIEL 0,00.', hint: 'TSD (3) ; CLR du haut = chrono ; CLR du bas = partiel.' },
@@ -159,7 +184,7 @@ export const LESSONS = [
   {
     id: 'moyenne', cat: 'Appareil', title: 'Vitesse et moyenne (TSD 3 et 4)', dur: '5 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>${N('TSD')} ouvre les écrans de régularité. <b>Maintiens ${N('TSD')} 3 s</b> pour passer au suivant : TSD 1 (chrono + partiel) → TSD 2 (heure + partiel) → TSD 3 (total + vitesse) → TSD 4 (moyenne + partiel) → TSD 1.</p><p>La <b>moyenne</b> repart de zéro quand tu appuies sur ${N('FRZ')} ou quand tu remets le chrono à zéro.</p><p class="small">Le 303 PLUS n’a pas d’afficheur de vitesse cible (AVS) : l’avance et le retard se calculent avec le chrono et la distance (leçon « Temps idéal, avance et retard »).</p>` },
+      { t: 'info', title: 'Les écrans TSD', html: `${lead(`${N('TSD')} ouvre les écrans de régularité. <b>Maintiens-la 3 s</b> pour passer au suivant.`)}${cycle(['<b>TSD 1</b> chrono + partiel', '<b>TSD 2</b> heure + partiel', '<b>TSD 3</b> total + vitesse', '<b>TSD 4</b> moyenne + partiel'])}${retiens(`La moyenne repart de zéro avec ${N('FRZ')}, ou quand tu remets le chrono à zéro.`)}${more('<p>Le 303 PLUS n’a pas d’afficheur de vitesse cible (AVS) : l’avance et le retard se calculent avec le chrono et la distance (leçon « Temps idéal, avance et retard »).</p>')}` },
       { t: 'task', title: 'À toi : moyenne remise à zéro', html: `<p>Affiche <b>TSD 4</b>, remets la moyenne à zéro avec ${N('FRZ')}, relance l’affichage avec ${N('FRZ')}, puis roule.</p>`, setup: (d, b) => { d.mode = 'DIS'; d.tsd = 1; b.stopAt = null; }, check: (c) => c.dev.screenId() === 'TSD4' && has(c.ev, 'frz_on', e => e.screen === 'TSD4') && !c.dev.frz && c.bench.rolling, expect: 'MOYENNE qui remonte depuis 0 vers ta vitesse de banc.', hint: 'TSD, puis TSD maintenu 3 s trois fois (TSD 2, 3, 4).' },
       { t: 'quiz', title: 'Moyenne remise à zéro', q: 'Qu’est-ce qui remet la moyenne (TSD 4) à zéro ?', choices: [
         { t: 'FRZ, ou la remise à zéro du chrono', ok: true, why: 'C’est ce que dit le mode d’emploi (section TSD). Pense au FRZ suivant pour relancer l’affichage des distances.' },
@@ -170,7 +195,11 @@ export const LESSONS = [
   {
     id: 'pannes', cat: 'Appareil', title: 'Pannes et pièges en course', dur: '6 min',
     steps: [
-      { t: 'info', title: 'Quand ?', html: `<p>En course, quand le Terratrip « fait n’importe quoi », le réflexe est toujours le même : <b>noter le total et la case en cours</b>, puis diagnostiquer avant de toucher à quoi que ce soit.</p><ul><li><b>Les chiffres ne bougent plus</b> : un « F » à gauche du total ? L’affichage est gelé (${N('FRZ')}). Sinon, regarde l’indicateur de sonde (P OFF ?).</li><li><b>Les chiffres comptent à l’arrêt ou se figent</b> : des parasites. Le mode d’emploi conseille de couper l’appareil <b>5 à 10 s</b> à l’interrupteur.</li><li><b>Écran éclairé mais vide</b> : essai d’affichage (${N('DIS')} puis ${N('PM')} maintenu 3 s). Si rien ne s’allume, vérifie l’interrupteur de l’électronique et l’alimentation.</li><li><b>Tout à zéro</b> (${N('PROBE')} maintenu 3 s) : recale le total sur un repère sûr (DIS SET) et l’heure à ta montre (TIME SET).</li></ul>` },
+      { t: 'info', title: 'Le bon réflexe', html: `${retiens('Quand le Terratrip « fait n’importe quoi » : <b>note le total et la case en cours</b>, puis cherche la cause avant de toucher à quoi que ce soit.')}${keys([
+        ['Les chiffres ne bougent plus', `Un « F » à gauche du total ? L’affichage est gelé : ${N('FRZ')}. Sinon, regarde la sonde (P OFF ?).`],
+        ['Ça compte à l’arrêt, ou ça se fige', 'Des parasites : coupe l’appareil <b>5 à 10 s</b> à l’interrupteur.'],
+        ['Écran éclairé mais vide', `Essai d’affichage : ${N('DIS')}, puis ${N('PM')} maintenu 3 s. Rien ne s’allume ? Vérifie l’interrupteur de l’électronique et l’alimentation.`],
+        ['Tout est à zéro', `Quelqu’un a maintenu ${N('PROBE')} 3 s. Recale le total sur un repère sûr (DIS SET) et l’heure à ta montre (TIME SET).`]])}` },
       { t: 'task', title: 'À toi : le « F » oublié', html: `<p>Tu roules depuis un moment et les distances ne bougent plus. Trouve pourquoi et répare.</p>`, setup: (d, b) => { d.total = 3.20; d.inter = 0.18; d.freeze(); b.rolling = true; b.stopAt = null; }, check: (c) => !c.dev.frz && has(c.ev, 'frz_off') && c.bench.rolling, expect: 'Plus de « F » : les distances avancent de nouveau.', hint: `Un « F » à gauche du total : l’affichage est gelé. ${N('FRZ')} pour le relancer.` },
       { t: 'task', title: 'À toi : des chiffres affolés', html: `<p>Voiture arrêtée, le partiel avance tout seul : ce sont des <b>parasites</b> (rubrique « Notes » du mode d’emploi). Coupe l’appareil <b>5 à 10 s</b> à l’interrupteur, puis rallume-le.</p>`, setup: (d, b) => { b.ghost = true; }, check: (c) => c.dev.on && powerCycled(c.ev), expect: 'Appareil rallumé après au moins 5 s coupé : le partiel ne bouge plus à l’arrêt.', hint: 'Interrupteur sur arrêt (touche I), compte jusqu’à 6, puis remets sur marche.' },
       { t: 'task', title: 'À toi : l’essai d’affichage', html: `<p>L’écran s’éclaire mais tu doutes de ce qu’il affiche. Lance l’<b>essai d’affichage</b> : tous les segments doivent s’allumer.</p><p class="small">Sur ta R12 : si l’éclairage marche mais que l’essai n’allume rien, vérifie l’interrupteur de l’électronique et l’alimentation (voir « Sur la R12 »).</p>`, setup: (d) => { d.mode = 'TIME'; }, check: (c) => has(c.ev, 'test_on'), expect: 'Tous les segments allumés (n’importe quelle touche pour sortir).', hint: `${N('DIS')}, puis ${N('PM')} maintenu 3 s.` },
@@ -184,7 +213,11 @@ export const LESSONS = [
   {
     id: 'regularite', cat: 'Régularité', title: 'Temps idéal, avance et retard', dur: '6 min', always: true,
     steps: [
-      { t: 'info', title: 'Les quatre grandeurs', html: `<ul><li><b>Temps idéal</b> : le temps que tu devrais avoir mis. Il est donné par l’organisation, ou calculé : <i>distance ÷ moyenne imposée × 3600</i>.</li><li><b>Temps écoulé</b> : ton chrono depuis le TOP.</li><li><b>Vitesse instantanée</b> : ta vitesse à cet instant. Elle bouge tout le temps.</li><li><b>Moyenne</b> : distance ÷ temps écoulé. C’est elle qui compte en régularité.</li></ul><p><b>Écart = temps écoulé − temps idéal.</b> Positif : <b>retard</b>. Négatif : <b>avance</b>.</p><p class="ex">Objectif 12 min, passage en 12 min 25 s : 25 s de retard.</p>` },
+      { t: 'info', title: 'Les quatre grandeurs', html: `${keys([
+        ['Temps idéal', 'Le temps que tu devrais avoir mis. Donné par l’organisation, ou calculé : <i>distance ÷ moyenne imposée × 3600</i>.'],
+        ['Temps écoulé', 'Ton chrono depuis le TOP.'],
+        ['Vitesse instantanée', 'Ta vitesse à cet instant. Elle bouge tout le temps.'],
+        ['Moyenne', 'Distance ÷ temps écoulé. <b>C’est elle qui compte</b> en régularité.']])}<p class="formule"><small>Ton écart</small>écart = temps écoulé − temps idéal</p><p>Positif : tu es en <b>retard</b>. Négatif : tu es en <b>avance</b>.</p><p class="ex">Objectif 12 min, passage en 12 min 25 s : 25 s de retard.</p>` },
       { t: 'quiz', title: 'Temps idéal', q: 'Moyenne imposée 36 km/h. Tu es à 3,00 km du départ du secteur. Temps idéal ?', choices: [{ t: '5 min 00 s', ok: true, why: '3,00 ÷ 36 × 3600 = 300 s. À 36 km/h, 1 km prend 100 s.' }, { t: '4 min 30 s', why: 'Ce serait 40 km/h.' }, { t: '6 min 00 s', why: 'Ce serait 30 km/h.' }] },
       { t: 'drill', title: 'À toi : fais la lecture', html: '<p>Calcule toi-même l’écart à partir de la distance et du chrono. Trois bonnes réponses d’affilée (à ± 2 s près).</p>', count: 3 },
       { t: 'quiz', title: 'Retard dans un village', q: '30 s de retard à l’entrée d’un village limité à 30 km/h. Que fais-tu ?', choices: [{ t: 'Je respecte la limitation. Je rattrape seulement là où c’est permis, sinon j’accepte la pénalité', ok: true, why: 'Les limitations passent avant le chrono. Un excès est pénalisé et dangereux.' }, { t: 'Je roule à 45 pour rattraper', why: 'Interdit : excès de vitesse.' }, { t: 'Je coupe par une autre piste', why: 'Hors roadbook : contrôles manqués et pénalités.' }] },
@@ -194,7 +227,9 @@ export const LESSONS = [
   {
     id: 'recalage', cat: 'Roadbook', title: 'Retrouver ses repères après une erreur', dur: '7 min', always: true,
     steps: [
-      { t: 'info', title: 'Écart ponctuel ou dérive ?', html: `<p>À chaque case, compare ton TOTAL à la distance du roadbook :</p><ul><li><b>Écart ponctuel</b> : il apparaît d’un coup (détour, mauvaise piste, remise à zéro, panne) puis reste stable. → <b>Recaler</b> avec DIS SET sur un repère confirmé.</li><li><b>Dérive</b> : l’écart grandit régulièrement avec les kilomètres (pneus, pression, étalonnage). → <b>Refaire l’étalonnage</b>, puis recaler.</li></ul><p>Après une erreur : s’arrêter, revenir au <b>dernier repère confirmé</b>, régler le total sur sa distance (DIS SET), remettre le partiel à zéro, repartir.</p>` },
+      { t: 'info', title: 'Écart ponctuel ou dérive ?', html: `${lead('À chaque case, compare ton TOTAL à la distance du roadbook.')}${keys([
+        ['Écart ponctuel', 'Il apparaît d’un coup (détour, mauvaise piste, remise à zéro, panne) puis reste stable. <b>Recale</b> avec DIS SET sur un repère confirmé.'],
+        ['Dérive', 'L’écart grandit avec les kilomètres (pneus, pression, étalonnage). <b>Refais l’étalonnage</b>, puis recale.']])}<p class="sub">Après une erreur :</p>${howto(['Arrête-toi.', 'Reviens au <b>dernier repère confirmé</b>.', 'Règle le total sur sa distance (DIS SET).', 'Remets le partiel à zéro et repars.'])}` },
       { t: 'quiz', title: 'Diagnostic 1', q: 'Roadbook / Terratrip : case 2 = 1,20 / 1,25 · case 3 = 2,60 / 2,70 · case 4 = 4,00 / 4,15', choices: [{ t: 'Dérive : environ +3,7 %, l’écart grandit', ok: true, why: '+50 m, +100 m, +150 m : l’écart grandit avec la distance. Il faut refaire l’étalonnage.' }, { t: 'Écart ponctuel', why: 'Un écart ponctuel resterait stable d’une case à l’autre.' }, { t: 'Tout va bien', why: '150 m à 4 km, c’est trop pour trouver une case.' }] },
       { t: 'quiz', title: 'Diagnostic 2', q: 'Roadbook / Terratrip : case 2 = 1,20 / 1,20 · case 3 = 2,60 / 2,95 · case 4 = 4,00 / 4,35', choices: [{ t: 'Écart ponctuel de 350 m entre les cases 2 et 3 : un détour', ok: true, why: 'L’écart saute puis reste stable. Il suffit de recaler sur un repère sûr.' }, { t: 'Dérive', why: 'Une dérive grandirait encore entre les cases 3 et 4.' }, { t: 'Il faut refaire l’étalonnage', why: 'Non : l’étalonnage est bon (1,20 / 1,20, puis écart constant).' }] },
       { t: 'task', title: 'À toi : total effacé par erreur', html: `<p>Ton copilote a effacé le total par erreur. Tu arrives à la <b>case 12, confirmée à 7,85 km</b> : recale le total et prépare la case suivante.</p>`, setup: (d) => { d.total = 1.65; d.inter = 0.42; }, check: (c) => near(c.dev.total, 7.85, 0.0005) && near(c.dev.inter, 0, 0.005) && has(c.ev, 'disset'), expect: 'TOTAL 7,85 · PARTIEL 0,00', hint: 'DIS SET, 0 0 7 8 5, CLR du bas ; puis CLR du bas encore pour le partiel.' },
@@ -321,12 +356,13 @@ export function renderLessonList(root) {
   const ICO = { 'prise-en-main': 'device', 'total-partiel': 'tulip', 'etalonnage-auto': 'gauge', 'etalonnage-manuel': 'wrench', gel: 'snow', correction: 'target', inverse: 'swap', sonde: 'probe', chrono: 'stopwatch', moyenne: 'gauge', regularite: 'clock', recalage: 'compass', pannes: 'flag' };
   const GI = { Appareil: ['device', 'blue'], Roadbook: ['tulip', ''], 'Régularité': ['clock', 'amber'] };
   const nAll = LESSONS.filter(l => done[l.id]).length;
+  const xpKeys = xpState().keys;
   root.innerHTML = `<section class="page"><div class="page-head"><div><span class="eyebrow">Une manipulation à la fois</span><h1>Leçons</h1><p class="lead">3 à 8 minutes chacune. Profil : <b>${esc(cfg.caps.name)}</b>. Les leçons de roadbook et de régularité ne dépendent pas du modèle.</p></div>
     <div style="min-width:200px"><p class="small" style="margin:0 0 .3rem">${nAll}/${LESSONS.length} terminées</p><div class="progress"><i style="width:${nAll / LESSONS.length * 100}%"></i></div></div></div>
     ${Object.entries(groups).map(([g, ls]) => { const gi = GI[g] || ['book', '']; const nd = ls.filter(l => done[l.id]).length; return `<h2 class="section-t">${icon(gi[0])} ${esc(g)} <span class="count">${nd}/${ls.length}</span></h2><div class="grid">${ls.map(l => { const why = l.need ? l.need(cfg) : null; return `<a class="card lesson ${done[l.id] ? 'done' : ''} ${why ? 'na' : ''}" href="#/lecon/${l.id}">
       <div class="l-top"><span class="tile-ic ${gi[1]}">${icon(ICO[l.id] || 'book')}</span>${done[l.id] ? `<span class="done-mark" title="Leçon terminée">${icon('check')}</span>` : ''}</div>
       <h3>${esc(l.title)}</h3>${why ? `<p class="small" style="margin:0">${esc(why)}</p>` : ''}
-      <div class="l-foot">${icon('clock')} ${l.dur} · ${l.steps.length} étapes${done[l.id] ? ' · <span class="ok-t">faite</span>' : ''}</div></a>`; }).join('')}</div>`; }).join('')}</section>`;
+      <div class="l-foot">${icon('clock')} ${l.dur} · ${l.steps.length} étapes${done[l.id] ? ' · <span class="ok-t">faite</span>' : ''}${(({ got, max }) => `<span class="xp-pill${got >= max ? ' full' : ''}" title="Expérience gagnée dans cette leçon">${got}/${max} XP</span>`)(lessonXp(l, xpKeys))}</div></a>`; }).join('')}</div>`; }).join('')}</section>`;
 }
 
 /**
@@ -352,6 +388,11 @@ export function runLesson(root, id, go, opts = {}) {
   let t0 = 0; // début de l'étape (séance : chrono)
   const helped = new Set(); // étapes où une aide a été utilisée (indice, « Montre-moi », « Je ne sais pas »)
   const results = {}; // séance : résultat par étape
+  const quizMiss = new Set(); // questions ratées au moins une fois (moins d'XP)
+  let preparing = false; // préparation d'une étape : ses appuis ne sont pas des erreurs de l'élève
+  const prep = (s) => { preparing = true; try { prepareStep(dev, bench, s); } finally { preparing = false; } };
+  const stepKey = (k = i) => `${L.id}:${k}`;
+  const shortT = (s) => s.title.replace(/^À toi : (.)/, (_, c) => c.toUpperCase());
   dev.onEvent(e => { ev.push(e); explain(e); });
 
   root.innerHTML = `<section class="page lesson-page${practice ? ' practice' : ''}">
@@ -367,6 +408,7 @@ export function runLesson(root, id, go, opts = {}) {
         <div class="row nav"><button class="btn ghost" id="prev">← Précédent</button><button class="btn ghost" id="redo" title="Remet l’appareil et le banc comme au début de l’étape">↺ Recommencer l’étape</button><button class="btn primary" id="next">Suivant →</button></div>
       </div>
       <div class="lesson-dev">
+        <div class="mission-pin" id="pin" hidden></div>
         <div id="ldev"></div>
         <div class="bench card"><h3>Banc de roulage</h3>
           <div class="row"><button class="btn" id="roll">▶ Rouler</button><label>Vitesse <input type="range" id="spd" min="10" max="90" step="5" value="40"> <b id="spdv">40</b> km/h</label></div>
@@ -381,7 +423,7 @@ export function runLesson(root, id, go, opts = {}) {
 
   function explain(e) {
     const s = L.steps[i];
-    if (!s || s.t !== 'task' || stepDone || playing || showing) return;
+    if (!s || s.t !== 'task' || stepDone || playing || showing || preparing) return;
     let msg = '';
     if (e.type === 'noop') msg = NOOP[e.why] || '';
     else if (EFFECTS[e.type] && !['screen', 'menu_open', 'nudge', 'frz_off', 'disset', 'power_on'].includes(e.type)) msg = EFFECTS[e.type];
@@ -427,7 +469,7 @@ export function runLesson(root, id, go, opts = {}) {
     $('#step').classList.remove('done-screen');
     root.querySelectorAll('.tt-key.down').forEach(b => b.classList.remove('down'));
     const na = (s.need && s.need(cfg)) || (s.t === 'task' && lessonNA);
-    prepareStep(dev, bench, s, !na);
+    preparing = true; try { prepareStep(dev, bench, s, !na); } finally { preparing = false; }
     bench.speed = Number($('#spd').value);
     ev = []; // les événements de la préparation ne comptent pas
     let h = `<span class="step-n">${practice ? `Geste ${i + 1} sur ${L.steps.length}` : `Étape ${i + 1} sur ${L.steps.length}`}${doneSteps.has(i) ? ' · <span class="ok-t">déjà validée</span>' : ''}</span><h2>${esc(practice ? s.title.replace(/^À toi : (.)/, (_, c) => c.toUpperCase()) : s.title)}</h2>`;
@@ -439,16 +481,19 @@ export function runLesson(root, id, go, opts = {}) {
     else if (s.t === 'info') { h += s.html; }
     else if (s.t === 'demo') { h += s.html + '<button class="btn primary" id="play">▶ Voir la démonstration</button><p class="demo-say" id="say"></p>'; }
     else if (s.t === 'task') {
-      h += s.html + `<div class="expect"><b>Résultat attendu :</b> ${esc(s.expect)}</div>
+      h += `<div class="mission"><span class="m-l">${icon('target')} Ta mission</span>${s.html}</div><div class="expect"><span class="m-l">${icon('check')} Réussi quand l’écran montre</span><span class="exp-v">${esc(s.expect)}</span></div>
         <div class="hints" id="hintBox"><span class="small">Besoin d’aide ?</span>
           ${s.clue ? '<button class="btn ghost small" data-hint="1">💡 Une piste</button>' : ''}<button class="btn ghost small" data-hint="2">La solution</button>${s.show ? '<button class="btn ghost small" data-hint="3">▶ Montre-moi</button>' : ''}
           ${s.clue ? `<p class="hint-l" data-l="1" hidden><b>Piste :</b> ${esc(s.clue)}</p>` : ''}<p class="hint-l" data-l="2" hidden><b>Solution :</b> ${s.hint}</p></div>
-        <p class="demo-say" id="say"></p><p class="status" id="status">À toi de jouer…</p>`;
+        <p class="demo-say" id="say"></p><p class="status" id="status">À toi de jouer sur l’appareil…</p>`;
     }
     else if (s.t === 'quiz') {
       h += `<p class="q">${esc(s.q)}</p><div class="choices">${s.choices.map((c, k) => `<button class="choice" data-k="${k}">${esc(c.t)}</button>`).join('')}</div><p class="why" id="why"></p>`;
     } else if (s.t === 'drill') { h += s.html + '<div id="drill"></div>'; }
     $('#step').innerHTML = h;
+    const pin = $('#pin'), isTask = s.t === 'task' && !na;
+    pin.hidden = !isTask;
+    if (isTask) { pin.className = 'mission-pin'; pin.innerHTML = `${icon('target')}<span><small>${practice ? `Geste ${i + 1}/${L.steps.length}` : `Ta mission · étape ${i + 1}/${L.steps.length}`}</small>${esc(s.brief || shortT(s))}</span>`; }
     const stEl = $('#step'); stEl.classList.remove('swap'); void stEl.offsetWidth; stEl.classList.add('swap');
     $('#redo').hidden = na || s.t === 'info';
     if (na || s.t === 'info' || s.t === 'demo') markDone(); // une démonstration compte dès qu'elle est ouverte
@@ -459,7 +504,11 @@ export function runLesson(root, id, go, opts = {}) {
         const c = s.choices[Number(b.dataset.k)];
         b.classList.remove('ok', 'bad'); void b.offsetWidth; b.classList.add(c.ok ? 'ok' : 'bad');
         $('#why').innerHTML = `${c.ok ? '✓ ' : '✗ '}${esc(c.why)}`;
-        if (c.ok) { markDone(); sndOk(); } else sndBad();
+        if (c.ok) {
+          markDone(); sndOk();
+          if (!practice && !quizMiss.has(i)) { if (!xpState().keys[`retry:${stepKey()}`]) award(`step:${stepKey()}`, PTS.quiz, 'Bonne réponse du premier coup'); }
+          else if (!practice) { if (!xpState().keys[`step:${stepKey()}`]) award(`retry:${stepKey()}`, PTS.quizRetry, 'Bonne réponse'); }
+        } else { sndBad(); quizMiss.add(i); }
       });
     }
     if (s.t === 'demo' && !na) $('#play').onclick = () => playDemo(s);
@@ -495,18 +544,19 @@ export function runLesson(root, id, go, opts = {}) {
 
   const playDemo = async (s) => {
     $('#play').disabled = true;
-    prepareStep(dev, bench, s); ev = [];
+    prep(s); ev = [];
     const roll = s.seq.map(st => st.roll ? Object.assign({}, st, { roll: 'done' }) : st);
     for (const st of s.seq) if (st.roll) { bench.stopAt = st.roll; break; }
     if (!(await runSeq(roll, $('#say')))) return;
     markDone(); $('#play').disabled = false; $('#play').textContent = '↺ Revoir';
+    if (!practice) award(`step:${stepKey()}`, PTS.demo, 'Démonstration regardée');
   };
 
   // « Montre-moi » : l'appareil joue la solution, puis l'étape repart de zéro pour que tu la refasses.
   const showMe = async (s) => {
     root.querySelectorAll('[data-hint]').forEach(b => { b.disabled = true; });
     fb.hidden = true; showing = true;
-    prepareStep(dev, bench, s); ev = [];
+    prep(s); ev = [];
     const say = $('#say');
     const ok = await runSeq(s.show, say);
     if (!ok) return;
@@ -521,7 +571,7 @@ export function runLesson(root, id, go, opts = {}) {
     helped.add(i); results[i] = 'ko'; record(s.g, false);
     const box = $('#solution'); box.hidden = false;
     box.innerHTML = `<div class="expect"><b>Solution :</b> ${s.hint}</div>${s.show ? '<button class="btn small" id="showMe">▶ Montre-moi</button> ' : ''}<a class="btn ghost small" href="${stepLink(s.lid, s.title)}">Revoir la leçon</a><p class="demo-say" id="say"></p>`;
-    const sm = $('#showMe'); if (sm) sm.onclick = () => { sm.disabled = true; prepareStep(dev, bench, s); ev = []; runSeq(s.show, $('#say')).then(ok => { if (ok) { $('#say').textContent = 'À toi : refais-le pour t’entraîner (il reviendra dans ta prochaine séance).'; prepareStep(dev, bench, s); ev = []; } }); };
+    const sm = $('#showMe'); if (sm) sm.onclick = () => { sm.disabled = true; prep(s); ev = []; runSeq(s.show, $('#say')).then(ok => { if (ok) { $('#say').textContent = 'À toi : refais-le pour t’entraîner (il reviendra dans ta prochaine séance).'; prep(s); ev = []; } }); };
     $('#giveup').disabled = true; paintSteps(); updNav();
   };
 
@@ -550,7 +600,7 @@ export function runLesson(root, id, go, opts = {}) {
         streak = ok ? streak + 1 : 0;
         const ideal = q.d / q.avg * 3600;
         box.querySelector('#dres').innerHTML = `${ok ? '✓' : '✗'} Idéal = ${q.d.toFixed(2).replace('.', ',')} ÷ ${q.avg} × 3600 = ${Math.round(ideal)} s (${fmtHMS(ideal).slice(3)}). Écart = ${q.chrono} − ${Math.round(ideal)} = ${Math.round(q.delta)} s → <b>${q.delta > 0 ? `${Math.round(q.delta)} s de retard` : `${Math.round(-q.delta)} s d’avance`}</b>.`;
-        if (streak >= s.count) { markDone(); box.querySelector('#dres').innerHTML += '<br><b>Série réussie !</b>'; }
+        if (streak >= s.count) { markDone(); box.querySelector('#dres').innerHTML += '<br><b>Série réussie !</b>'; if (!practice) award(`step:${stepKey()}`, PTS.drill, 'Série de calcul réussie'); }
         else setTimeout(ask, ok ? 2600 : 5200);
       };
     };
@@ -581,7 +631,12 @@ export function runLesson(root, id, go, opts = {}) {
     if (st) { st.innerHTML = practice ? `✓ Réussi en ${secs} s` : '✓ Réussi !'; st.className = 'status ok'; }
     fb.hidden = true;
     sndOk();
-    if (!results[i]) { const clean = !helped.has(i); results[i] = clean ? 'ok' : 'help'; if (practice || clean) record(s.g, clean); }
+    const pin = $('#pin'); if (pin) { pin.classList.add('ok'); const sm = pin.querySelector('small'); if (sm) sm.textContent = '✓ Réussi'; }
+    if (!results[i]) {
+      const clean = !helped.has(i); results[i] = clean ? 'ok' : 'help'; if (practice || clean) record(s.g, clean);
+      if (practice) { if (clean) award(null, practice.free ? PTS.gestureFree : PTS.gesture, `Séance : ${shortT(s)}`); }
+      else { award(`step:${stepKey()}`, PTS.task, `Réussi : ${shortT(s)}`); if (clean) award(`clean:${stepKey()}`, PTS.clean, 'Bonus : sans aide'); }
+    }
     markDone();
     if (practice && i < L.steps.length - 1) { const my = token; setTimeout(() => { if (my === token) goStep(i + 1); }, 1500); }
   };
@@ -598,7 +653,7 @@ export function runLesson(root, id, go, opts = {}) {
       $('#step').innerHTML = `<div class="done-badge">${icon('check')}</div><h2>Séance terminée : ${ok}/${L.steps.length} sans aide</h2>
         <ul class="sess-res">${L.steps.map((s, k) => `<li class="${results[k] || 'ko'}">${results[k] === 'ok' ? icon('check') : icon('replay')} ${esc(s.title.replace(/^À toi : (.)/, (_, c) => c.toUpperCase()))}<small>${results[k] === 'ok' ? 'revient plus tard' : 'revient dans ta prochaine séance'}</small> <a href="${stepLink(s.lid, s.title)}">leçon</a></li>`).join('')}</ul>
         <div class="row"><a class="btn primary" href="#/">${icon('home')} Accueil</a><a class="btn ghost" href="#/lecons">Leçons</a></div>`;
-      if (ok === L.steps.length) confetti($('#step'));
+      if (ok === L.steps.length) { confetti($('#step')); award(null, PTS.session, 'Séance terminée sans faute'); }
       return;
     }
     void last;
@@ -612,11 +667,14 @@ export function runLesson(root, id, go, opts = {}) {
       return;
     }
     store.lessonDone(L.id);
+    award(`lesson:${L.id}`, PTS.lesson, `Leçon terminée : ${L.title}`);
+    const lx = lessonXp(L, xpState().keys);
     const done = store.lessons();
     const nxt = LESSONS.find(l => !done[l.id] && !(l.need && l.need(cfg)));
     root.querySelectorAll('#steps li').forEach(li => li.classList.add('ok'));
     $('#step').innerHTML = `<div class="done-badge">${icon('check')}</div><h2>Leçon terminée</h2>
       <p>« ${esc(L.title)} » est enregistrée dans ta progression. Ses gestes reviendront dans ta séance du jour pour que tu ne les oublies pas.</p>
+      <p class="xp-sum"><b>${lx.got}/${lx.max} XP</b> dans cette leçon${lx.got < lx.max ? ' · refais les exercices sans aide pour gagner le reste' : ' · toute l’expérience est gagnée'}. <a href="#/niveau">Mon niveau</a></p>
       <div class="row">${nxt ? `<a class="btn primary" href="#/lecon/${nxt.id}">${icon('play')} Leçon suivante : ${esc(nxt.title)}</a>` : `<a class="btn primary" href="#/parcours">${icon('route')} Passer aux parcours</a>`}
       <a class="btn ghost" href="#/lecons">Toutes les leçons</a><a class="btn ghost" href="#/">Mon programme</a></div>`;
     confetti($('#step'));

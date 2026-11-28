@@ -3,9 +3,9 @@
 // 1. CORE (l'app, environ 3 Mo) est mis en cache à l'installation, d'un seul bloc ;
 // 2. EXTRA (ciels, textures et modèles 3D, environ 45 Mo) est complété ensuite, fichier par fichier,
 //    à chaque ouverture de l'app tant qu'il en manque. La vue 3D marche sans eux (couleurs unies).
-const VERSION = 'cr12-v21';
+const VERSION = 'cr12-v22';
 const CORE = [
-  './', './index.html', './manifest.webmanifest', './css/style.css', './css/fx.css', './js/app.js', './js/device.js',
+  './', './index.html', './manifest.webmanifest', './css/style.css', './css/fx.css', './css/learn.css', './js/app.js', './js/xp.js', './js/device.js',
   './js/device-ui.js', './js/world.js', './js/sim.js', './js/simview.js', './js/scenarios.js', './js/tulip.js',
   './js/trackview.js', './js/icons.js', './js/lessons.js', './js/sheets.js', './js/storage.js', './js/profiles.js',
   './js/features.js', './js/ui.js', './js/fx.js', './js/mastery.js', './js/view3d.js', './js/sound.js',
