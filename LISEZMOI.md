@@ -24,7 +24,7 @@ npm start
 
 Un téléphone n’installe une application web que si elle est servie en **https**. Deux solutions :
 
-1. **Hébergement statique gratuit** (recommandé) : dépose le contenu de ce dossier (sans `tests/`, `tools/` ni `node_modules/`) sur GitHub Pages, Netlify Drop ou Cloudflare Pages. Ouvre l’adresse une fois dans Chrome sur le téléphone, puis menu ⋮ → **« Ajouter à l’écran d’accueil »** / **« Installer l’application »**. Ensuite, elle marche hors connexion.
+1. **GitHub Pages** (recommandé) : le dépôt publie l’app tout seul à chaque modification de la branche `main` (workflow `.github/workflows/pages.yml`, sans `tests/`, `tools/` ni le serveur local). À faire une seule fois : sur GitHub, **Settings → Pages → Source : « GitHub Actions »**. L’adresse est alors `https://<compte>.github.io/<dépôt>/`. Ouvre-la une fois dans Chrome sur le téléphone, puis menu ⋮ → **« Ajouter à l’écran d’accueil »** / **« Installer l’application »**. Ensuite, elle marche hors connexion. Netlify Drop ou Cloudflare Pages marchent aussi : dépose les mêmes fichiers.
 2. **Sur le même Wi-Fi que le PC, pour un essai rapide** : lance le serveur ouvert au réseau local (`$env:HOST='0.0.0.0'; node serveur.mjs` dans PowerShell), puis ouvre `http://IP-du-PC:8303` sur le téléphone. En http, Chrome n’active ni l’installation ni le mode hors connexion.
 
 ## Contenu
@@ -52,7 +52,7 @@ Un téléphone n’installe une application web que si elle est servie en **http
 
 ## Vérifications faites avant livraison
 
-Tests automatiques (`npm test`, 34 tests, tous réussis) :
+Tests automatiques (`npm test`, Node.js 22 ou plus récent, 34 tests, tous réussis, relancés par GitHub à chaque modification) :
 - pédagogie : chaque « Montre-moi » réussit vraiment son exercice, parasites, révisions espacées, séance du jour, liens du débriefing, calculs d’étalonnage ;
 - leçons : chaque exercice peut s’ouvrir directement et se refaire après une erreur (CLR trop tôt, FRZ ou ± de trop, PROBE maintenu, TOP raté) ;
 - banc de roulage des leçons : il repart de zéro à chaque étape et roule jusqu’à son arrêt automatique, même après une démonstration ;
