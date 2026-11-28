@@ -80,7 +80,7 @@ export function startSim(root, scn, opts, onEnd) {
       <div class="sb-ts">${[1, 2, 4].map(x => `<button data-ts="${x}" class="${run.opts.timeScale === x ? 'on' : ''}">×${x}</button>`).join('')}</div>
       <button class="btn small ghost snd-sim" id="snd" title="Tous les sons (touches, bips, moteur)"></button>
       <button class="btn small ghost snd-sim" id="engSnd" title="Bruit du moteur et des graviers"></button>
-      <button class="btn small ghost" id="fs" title="Plein écran (F)">⛶ Plein écran</button>
+      <button class="btn small ghost" id="fs" title="Plein écran (F)" aria-label="Plein écran">⛶<span class="lbl"> Plein écran</span></button>
       <button class="btn small ghost" id="pause">Pause</button>
       <button class="btn small warn" id="end">Terminer</button>
     </header>
@@ -327,12 +327,12 @@ export function startSim(root, scn, opts, onEnd) {
   // ----- son et plein écran -----
   const eng = engine();
   const sndBtn = $('#snd');
-  const paintSnd = (m) => { sndBtn.innerHTML = `${icon(m ? 'mute' : 'sound')} ${m ? 'Son coupé' : 'Son'}`; sndBtn.classList.toggle('off', m); };
+  const paintSnd = (m) => { sndBtn.innerHTML = `${icon(m ? 'mute' : 'sound')}<span class="lbl"> ${m ? 'Son coupé' : 'Son'}</span>`; sndBtn.setAttribute('aria-label', m ? 'Son coupé' : 'Son'); sndBtn.classList.toggle('off', m); };
   paintSnd(isMuted());
   const offMute = onMute(paintSnd);
   sndBtn.onclick = () => setMuted(!isMuted());
   const engBtn = $('#engSnd');
-  const paintEng = (on) => { engBtn.textContent = on ? 'Moteur : oui' : 'Moteur : non'; engBtn.classList.toggle('off', !on); };
+  const paintEng = (on) => { engBtn.innerHTML = `${icon('piston')}<span class="lbl"> Moteur : ${on ? 'oui' : 'non'}</span>`; engBtn.setAttribute('aria-label', on ? 'Bruit du moteur : oui' : 'Bruit du moteur : non'); engBtn.classList.toggle('off', !on); };
   paintEng(isEngineOn());
   const offEng = onEngine(paintEng);
   engBtn.onclick = () => setEngineOn(!isEngineOn());
