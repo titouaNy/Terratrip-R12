@@ -1,0 +1,11 @@
+{
+  "name": "copilote-r12",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Copilote R12 – entraînement Terratrip 303 GeoTrip et roadbook (PWA hors ligne)",
+  "scripts": {
+    "start": "node serveur.mjs",
+    "test": "node --test tests/"
+  }
+}
