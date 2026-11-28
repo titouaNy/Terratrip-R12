@@ -1,5 +1,6 @@
 // Écrans des mises en situation : briefing, simulateur, débriefing.
 import { applyRun } from './mastery.js';
+import { awardRun } from './xp.js';
 import { REMEDY, stepLink, LESSONS } from './lessons.js';
 import { icon } from './ui.js';
 import { Run, BAREME, CATS, tulipGeometry, ecartTxt, fmtS } from './sim.js';
@@ -276,6 +277,7 @@ export function startSim(root, scn, opts, onEnd) {
     run.finish(why);
     const rep = run.report();
     if (!rep.replayFrom) rep.toReview = applyRun(rep); // les erreurs font revenir les gestes dans la séance du jour
+    rep.xp = awardRun(rep); // expérience gagnée, affichée au débriefing
     const id = store.addRun(rep);
     cleanup();
     onEnd(id);
@@ -510,7 +512,7 @@ export function renderDebrief(root, rep, scn, actions) {
     <div class="deb-head">
       <div><span class="eyebrow">${esc(rep.title)} · ${rep.mode === 'crew' ? 'Équipage' : 'Solo'} · ${rep.guided ? 'Guidé' : 'Examen'}${rep.replayFrom ? ` · rejeu depuis la case ${rep.replayFrom}` : ''}</span>
       <h1>Débriefing</h1><span class="verdict ${vClass(rep.verdict)}">${icon(vClass(rep.verdict) === 'v-good' ? 'check' : 'flag')} ${esc(rep.verdict)}</span></div>
-      <div class="score"><b>${rep.total}</b><span>points de pénalité</span></div>
+      <div class="score"><b>${rep.total}</b><span>points de pénalité</span>${rep.xp ? `<a class="xp-pill big" href="#/niveau">+${rep.xp} XP</a>` : ''}</div>
     </div>
     <div class="stats">
       <div class="stat"><span>Cases atteintes</span><b>${reached}/${rep.cases.length}</b></div>

@@ -13,6 +13,7 @@ import { isMuted, setMuted, onMute } from './sound.js';
 import { buildMap } from './world.js';
 import { icon, ring } from './ui.js';
 import { initFx, transition, enhance, moveNav, heroBanner } from './fx.js';
+import { initXp, xpCard, renderLevel } from './xp.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const root = document.getElementById('view');
@@ -75,6 +76,7 @@ function render() {
     case 'fiches': setNav('fiches'); return renderSheets(root);
     case 'historique': setNav('historique'); return history();
     case 'aide': setNav('aide'); return help();
+    case 'niveau': setNav('home'); return renderLevel(root);
     default: return go('#/');
   }
 }
@@ -141,6 +143,8 @@ function home() {
         <b>${esc(it.title)}</b><span class="kind">${icon(it.k === 'lecon' ? 'clock' : 'route')} ${esc(it.dur)}</span></a></li>`).join('')}</ol>
     </div>
 
+    ${xpCard()}
+
     ${trainCards()}
 
     <h2 class="section-t">${icon('compass')} Tout l’atelier</h2>
@@ -185,7 +189,7 @@ function seance() {
   const { due, free } = sessionPlan();
   const items = due.length ? due : free || [];
   if (!items.length) { location.hash = '#/lecons'; return; }
-  cleanup = runLesson(root, null, go, { practice: { title: due.length ? 'Séance du jour' : 'Entraînement libre', items } });
+  cleanup = runLesson(root, null, go, { practice: { title: due.length ? 'Séance du jour' : 'Entraînement libre', free: !due.length, items } });
 }
 
 // ---------------------------------------------------------------- parcours
@@ -315,6 +319,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.ready.then(r => { if (r.active) r.active.postMessage('fill'); });
 }
 initFx();
+initXp(LESSONS);
 // bouton son de la barre du haut
 const sndBtn = document.getElementById('sndBtn');
 const paintSnd = (m) => { sndBtn.innerHTML = icon(m ? 'mute' : 'sound'); sndBtn.title = m ? 'Son coupé : clique pour l’activer' : 'Son activé : clique pour le couper'; sndBtn.setAttribute('aria-label', sndBtn.title); sndBtn.classList.toggle('off', m); };
