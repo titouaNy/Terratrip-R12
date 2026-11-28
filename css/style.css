@@ -319,6 +319,11 @@ details.card[open] > summary::after { content: "−"; }
 .k-sub2.or { color: #fff; }
 .k-dig { position: absolute; left: 24px; bottom: 2px; font: 800 15px/1.1 var(--cond); color: #ff3b2b; text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
 .tt-key.col-r .k-dig { left: 18px; }
+/* libellés des touches : SET passe en bas à droite (plus de chevauchement), le texte ne déborde jamais du bord arrondi */
+.k-main { white-space: nowrap; transform-origin: left center; }
+.tt-key.col-r { padding-left: 7px; padding-right: 4px; }
+.tt-key .k-sub { top: auto; bottom: 5px; right: 11px; }
+.tt-key[data-k="PROBE"] .k-main { transform: scaleX(.84); letter-spacing: -.01em; }
 .k-hold { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
 .tt-center { display: flex; flex-direction: column; gap: 8px; min-width: 0; container-type: inline-size; }
 .tt-lcd { position: relative; flex: 1; min-width: 0; min-height: 176px; border-radius: 4px; padding: 6px 9px; border: 5px solid #d42a1c;
