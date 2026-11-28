@@ -3,9 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Copilote R12 – entraînement Terratrip 303 GeoTrip et roadbook (PWA hors ligne)",
+  "description": "Copilote R12 – entraînement Terratrip 303 PLUS et roadbook (PWA hors ligne)",
   "scripts": {
     "start": "node serveur.mjs",
-    "test": "node --test tests/"
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
