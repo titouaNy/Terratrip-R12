@@ -122,6 +122,12 @@ function home() {
         <a class="hi-btn hi-go" href="${P.next ? P.next.href : '#/briefing/etape-complete'}" aria-label="${P.next ? `${P.n ? 'Continuer' : 'Commencer'} la formation : ${esc(P.next.title)}` : 'Rejouer l’étape complète'}"><i></i></a>
         <a class="hi-btn hi-lessons" href="#/lecons" aria-label="Voir les leçons"></a>
       </div>
+      <div class="hero-mob" aria-hidden="true">
+        <span class="eyebrow">Old Pistons Racing · Bab el Raid</span>
+        <p class="hm-t">Copilote <em>R12</em></p>
+        <p class="hm-l">Le Terratrip 303 PLUS et le roadbook : étalonner, suivre les cases, tenir la moyenne, te recaler après une erreur.</p>
+        <div class="hm-cta">${cta}<a class="btn ghost" href="#/lecons" tabindex="-1">${icon('book')} Leçons</a></div>
+      </div>
     </section>
 
     <div class="card program">
@@ -170,7 +176,7 @@ function trainCards() {
       : '<p class="small">Termine une première leçon : ses gestes viendront alimenter ta séance du jour.</p><a class="btn ghost" href="#/lecons">Voir les leçons</a>';
   return `<div class="cols2 train">
     <div class="card sess-card"><h2>${icon('stopwatch')} Séance du jour</h2>${sess}<p class="small">${solid}/${list.length} gestes solides (révisés à une semaine).</p></div>
-    <div class="card ready-card"><div class="ready-head"><div><h2>${icon('flag')} Prêt pour le départ ?</h2><p class="small">${pct >= 90 ? 'L’équipage n° 134 est prêt. Garde le rythme des séances jusqu’au départ.' : 'Ce qu’il reste pour arriver prêt au Bab el Raid :'}</p></div>${ring(R.score, pct + '%', 72)}</div>
+    <div class="card ready-card"><div class="ready-head"><div><h2>${icon('flag')} Prêt pour le départ&nbsp;?</h2><p class="small">${pct >= 90 ? 'L’équipage n° 134 est prêt. Garde le rythme des séances jusqu’au départ.' : 'Ce qu’il reste pour arriver prêt au Bab el Raid :'}</p></div>${ring(R.score, pct + '%', 72)}</div>
       <ul class="ready-list">${R.parts.map(p => `<li><a href="${p.href}"><span>${esc(p.k)}</span><i class="progress"><i style="width:${Math.round(p.v * 100)}%"></i></i><b>${Math.round(p.v * 100)} %</b></a></li>`).join('')}</ul></div>
   </div>`;
 }
@@ -242,7 +248,7 @@ function device() {
     <div class="page-head"><div><span class="eyebrow">Identification et réglages</span><h1>Mon Terratrip</h1></div></div>
     <div class="cols2">
       <div class="card"><h2>Identification</h2>
-        <table class="tbl"><tr><th>Modèle</th><td><b>${esc(p.name)}</b> <span class="badge green">${esc(p.status)}</span></td></tr>
+        <table class="tbl kv"><tr><th>Modèle</th><td><b>${esc(p.name)}</b> <span class="badge green">${esc(p.status)}</span></td></tr>
         <tr><th>Preuve</th><td>Ta photo de l’appareil monté : façade « Terratrip 303 plus – RALLY COMPUTER ». ${esc(p.note)}</td></tr>
         <tr><th>Référence</th><td>${esc(MANUAL.title)}, versions anglaise et française. Ce document n’a pas de paragraphes numérotés : le tableau ci-dessous cite ses rubriques.</td></tr>
         <tr><th>Sur la voiture</th><td><a href="#/voiture">Contrôles à faire sur la R12</a> : interrupteur, essai d’affichage, C1 / C2, base de 1 km.</td></tr>
