@@ -1,4 +1,5 @@
 // Écrans des mises en situation : briefing, simulateur, débriefing.
+import { isSimple } from './display.js';
 import { applyRun } from './mastery.js';
 import { awardRun } from './xp.js';
 import { REMEDY, stepLink, LESSONS } from './lessons.js';
@@ -22,11 +23,18 @@ const mmss = (s) => { s = Math.max(0, Math.round(s)); return `${String(Math.floo
 export function renderBriefing(root, scn, go) {
   const prefs = store.prefs();
   const hasReg = !!scn.regularity;
+  const simple = isSimple();
   root.innerHTML = `
   <section class="page briefing">
     <a class="back" href="#/parcours">← Parcours</a>
     <div class="brief-head"><span class="eyebrow">Parcours ${scn.num} · ${esc(scn.level)} · ${esc(scn.duration)}</span><h1>${esc(scn.title)}</h1><p class="lead">${esc(scn.summary)}</p></div>
-    <div class="cols2">
+    ${simple ? `<div class="card brief-simple">
+      <h2>${icon('target')} Ce que tu vas faire</h2>
+      <ol class="brief-steps">${scn.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ol>
+      <p class="brief-help">${icon('sparkle')} Mode guidé : la bonne direction est surlignée et des conseils s’affichent pendant l’exercice. Tu peux faire une pause à tout moment.</p>
+      <button class="btn primary sh-btn" id="goSimple">${icon('play')} Démarrer l’exercice</button>
+    </div>` : ''}
+    <${simple ? 'details' : 'div'} class="${simple ? 'card brief-more' : 'cols2'}">${simple ? '<summary>Réglages et consignes (facultatif)</summary><div class="cols2">' : ''}
       <div class="card"><h2>${icon('target')} Objectifs</h2><ul class="checks">${scn.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
         <h2>Consignes simulées</h2><ul>${scn.rules.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
         <p class="note">${esc(BAREME.label)}. ${esc(BAREME.note)}</p></div>
@@ -47,7 +55,7 @@ export function renderBriefing(root, scn, go) {
         <p class="small">Le chrono, la moyenne et les contrôles suivent le temps simulé : accélérer le temps ne fausse pas la régularité.</p>
         <button class="btn primary big" id="go">${icon('play')} Démarrer</button>
       </div>
-    </div>
+    ${simple ? '</div></details>' : '</div>'}
     <details class="card keys"><summary>Commandes clavier</summary>
       <table><tr><th>Voiture</th><td>↑ / W : consigne +5 km/h · ↓ / S : −5 · Espace : arrêt · ← → / A D : choisir la branche · U : demi-tour (&lt; 10 km/h)</td></tr>
       <tr><th>Roadbook</th><td>N ou Page↓ : case suivante · B ou Page↑ : case précédente</td></tr>
@@ -56,6 +64,7 @@ export function renderBriefing(root, scn, go) {
       <tr><th>Divers</th><td>P ou Échap : pause · V : vue intérieure, extérieure ou carte · H : jour, coucher, nuit · F : plein écran</td></tr></table>
     </details>
   </section>`;
+  const gs = root.querySelector('#goSimple'); if (gs) gs.onclick = () => root.querySelector('#go').click();
   root.querySelector('#go').onclick = () => {
     const f = (n) => (root.querySelector(`[name="${n}"]:checked`) || {}).value;
     const ts = Number(f('ts') || 1);
