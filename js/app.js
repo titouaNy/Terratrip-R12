@@ -14,6 +14,7 @@ import { buildMap } from './world.js';
 import { icon, ring } from './ui.js';
 import { initFx, transition, enhance, moveNav, heroBanner } from './fx.js';
 import { initXp, xpCard, renderLevel } from './xp.js';
+import { isSimple, applyDisplay, displayPanel, bindDisplayPanel, nextTextSize, textSize, TEXT_SIZES, onDisplay } from './display.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const root = document.getElementById('view');
@@ -28,10 +29,13 @@ const NAV = [
   ['home', '#/', 'Accueil', 'home'], ['lecons', '#/lecons', 'Leçons', 'book'], ['parcours', '#/parcours', 'Parcours', 'route'],
   ['appareil', '#/appareil', 'Mon Terratrip', 'device'], ['fiches', '#/fiches', 'Fiches', 'sheet'], ['historique', '#/historique', 'Historique', 'history'], ['aide', '#/aide', 'Aide', 'help'],
 ];
-const navLink = ([k, h, t, ic], short) => `<a href="${h}" data-nav="${k}"${short ? ` aria-label="${t}"` : ''}>${icon(ic)}${short === 'icon' ? '' : `<span>${short === 'tab' && k === 'appareil' ? 'Terratrip' : t}</span>`}</a>`;
-document.getElementById('topnav').innerHTML = NAV.map(n => navLink(n)).join('');
-document.getElementById('topicons').innerHTML = NAV.filter(n => n[0] === 'historique' || n[0] === 'aide').map(n => navLink(n, 'icon')).join('');
-document.getElementById('tabbar').innerHTML = NAV.slice(0, 5).map(n => navLink(n, 'tab')).join('');
+// Mode simple : seuls Accueil, Leçons, Parcours et Aide restent dans les menus (les autres pages restent accessibles depuis l'accueil).
+const SIMPLE_NAV = ['home', 'lecons', 'parcours', 'aide'];
+const navLink = ([k, h, t, ic], short, cls = '') => `<a href="${h}" data-nav="${k}"${cls ? ` class="${cls}"` : ''}${short ? ` aria-label="${t}"` : ''}>${icon(ic)}${short === 'icon' ? '' : `<span>${short === 'tab' && k === 'appareil' ? 'Terratrip' : t}</span>`}</a>`;
+const advCls = (k) => SIMPLE_NAV.includes(k) ? '' : 'adv';
+document.getElementById('topnav').innerHTML = NAV.map(n => navLink(n, '', advCls(n[0]))).join('');
+document.getElementById('topicons').innerHTML = NAV.filter(n => n[0] === 'historique' || n[0] === 'aide').map(n => navLink(n, 'icon', 'adv')).join('');
+document.getElementById('tabbar').innerHTML = NAV.slice(0, 5).map(n => navLink(n, 'tab', advCls(n[0]))).join('') + navLink(NAV[6], 'tab', 'simple-only');
 function setNav(name) { document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name)); moveNav(); }
 
 function route() { transition(() => { render(); enhance(root); }); }
@@ -41,6 +45,7 @@ function render() {
   const parts = (location.hash || '#/').slice(2).split('/');
   const [page, a, b] = parts;
   document.body.classList.toggle('in-sim', page === 'sim');
+  document.documentElement.classList.toggle('in-sim', page === 'sim');
   window.scrollTo(0, 0);
   switch (page) {
     case '': case undefined: setNav('home'); return home();
@@ -101,6 +106,7 @@ function programState() {
 }
 
 function home() {
+  if (isSimple()) return simpleHome();
   const s = store.setup();
   const p = PROFILES['303P'];
   const h = store.history();
@@ -158,9 +164,94 @@ function home() {
       <a class="card nav-card" href="#/aide"><span class="tile-ic cream">${icon('help')}</span><h2>Aide</h2><p>Lancer l’app, l’installer, l’utiliser hors connexion.</p></a>
     </div>
     ${deferredInstall ? `<div class="row" style="margin-top:1rem"><button class="btn primary" id="install">${icon('download')} Installer l’application</button></div>` : ''}
+    <div style="margin-top:1.5rem">${displayPanel()}</div>
     <p class="note" style="margin-top:1.5rem">Outil d’entraînement à l’arrêt. Utiliser un téléphone, un GPS ou un autre équipement pendant le raid dépend du règlement de ton édition. ${esc(BAREME.label)}.</p>
   </section>`;
   heroBanner(root);
+  bindDisplayPanel(root, home);
+  const ib = root.querySelector('#install'); if (ib) ib.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; ib.remove(); };
+}
+
+// ---------------------------------------------------------------- accueil simple
+// Une seule chose à faire à la fois : la prochaine étape, en grand. Le reste vient après.
+const PITCH = {
+  'prise-en-main': 'Découvrir les touches et les deux écrans du Terratrip.',
+  'total-partiel': 'Comprendre les deux compteurs : le total et le partiel.',
+  'premiers-km': 'Rouler sur une piste et suivre le roadbook, case par case.',
+  'etalonnage-auto': 'Régler l’appareil pour qu’il mesure juste, sur 1 km.',
+  'etalonnage': 'Voir qu’un appareil compte faux, et le corriger.',
+  'recalage': 'Que faire quand on s’est trompé de chemin.',
+  'erreur-piste': 'Se tromper de piste, s’en rendre compte, revenir.',
+  'regularite': 'Rouler à la bonne moyenne : ni en avance, ni en retard.',
+  'etape-complete': 'Une vraie étape, du départ à l’arrivée.',
+};
+const KIND = { lecon: ['Leçon', 'book'], parcours: ['Sur la piste', 'route'] };
+function simpleHome() {
+  const s = store.setup();
+  const P = programState();
+  const total = P.items.length;
+  const name = String(s.copilot || '').trim().split(/\s+/)[0];
+  const next = P.next;
+  const idx = next ? P.items.indexOf(next) : -1;
+  const due = sessionPlan().due;
+  const nextCard = next ? `
+    <article class="card sh-next" aria-labelledby="shNextT">
+      <p class="sh-step"><span class="sh-chip">${icon(KIND[next.k][1])} ${KIND[next.k][0]}</span> Étape ${idx + 1} sur ${total}</p>
+      <h2 id="shNextT">${esc(next.title)}</h2>
+      <p class="sh-pitch">${esc(PITCH[next.id] || '')}</p>
+      <div class="sh-go">
+        <a class="btn primary sh-btn" href="${next.href}">${icon('play')} ${P.n ? 'Continuer' : 'Commencer'}</a>
+        <span class="sh-dur">${icon('clock')} environ ${esc(next.dur)}</span>
+      </div>
+      <div class="sh-bar" role="img" aria-label="${P.n} étape${P.n > 1 ? 's' : ''} faite${P.n > 1 ? 's' : ''} sur ${total}">${P.items.map((it, i) => `<i class="${it.done ? 'done' : i === idx ? 'now' : ''}"></i>`).join('')}</div>
+    </article>` : `
+    <article class="card sh-next sh-fin" aria-labelledby="shNextT">
+      <p class="sh-step"><span class="sh-chip">${icon('flag')} Programme terminé</span></p>
+      <h2 id="shNextT">Bravo, les ${total} étapes sont faites&nbsp;!</h2>
+      <p class="sh-pitch">Pour garder la main, refais l’étape complète de temps en temps, ou une révision rapide.</p>
+      <div class="sh-go"><a class="btn primary sh-btn" href="#/briefing/etape-complete">${icon('replay')} Refaire l’étape complète</a></div>
+      <div class="sh-bar" role="img" aria-label="Toutes les étapes sont faites">${P.items.map(() => '<i class="done"></i>').join('')}</div>
+    </article>`;
+  root.innerHTML = `
+  <section class="page sh">
+    <header class="sh-hero">
+      <img src="img/voiture.webp" width="910" height="746" alt="" decoding="async">
+      <div class="sh-hero-t">
+        <p class="sh-hello">Bonjour${name ? ' ' + esc(name) : ''}&nbsp;!</p>
+        <h1>Copilote <em>R12</em></h1>
+        <p class="sh-sub">Apprendre le Terratrip et le roadbook, une étape à la fois.</p>
+      </div>
+    </header>
+
+    ${nextCard}
+
+    ${due.length ? `<a class="card sh-rev" href="#/seance"><span class="sh-rev-ic">${icon('replay')}</span><span><b>Révision rapide</b><small>${due.length} geste${due.length > 1 ? 's' : ''} à revoir pour ne pas les oublier · 5 min</small></span>${icon('arrow')}</a>` : ''}
+
+    <h2 class="sh-t">Les ${total} étapes</h2>
+    <ol class="sh-steps">${P.items.map((it, i) => {
+      const st = it.done ? 'done' : it === next ? 'now' : 'later';
+      const chip = it.done ? `${icon('check')} Fait` : it === next ? 'À faire' : 'Ensuite';
+      return `<li class="${st}"><a href="${it.href}"${it === next ? ' aria-current="step"' : ''}>
+        <span class="sh-n" aria-hidden="true">${it.done ? icon('check') : i + 1}</span>
+        <span class="sh-txt"><b>${esc(it.title)}</b><small>${KIND[it.k][0]} · ${esc(it.dur)}</small></span>
+        <span class="sh-st">${chip}</span></a></li>`;
+    }).join('')}</ol>
+
+    <h2 class="sh-t">Autres outils</h2>
+    <div class="sh-tools">
+      <a class="card sh-tool" href="#/fiches"><span class="tile-ic cream">${icon('sheet')}</span><b>Fiches à imprimer</b><small>Le mémo à garder dans la voiture</small></a>
+      <a class="card sh-tool" href="#/voiture"><span class="tile-ic">${icon('wrench')}</span><b>Sur la vraie R12</b><small>Les contrôles à faire au garage</small></a>
+      <a class="card sh-tool" href="#/appareil"><span class="tile-ic blue">${icon('device')}</span><b>Mon Terratrip</b><small>Réglages et noms de l’équipage</small></a>
+      <a class="card sh-tool" href="#/historique"><span class="tile-ic green">${icon('history')}</span><b>Mes résultats</b><small>Les exercices déjà faits</small></a>
+      <a class="card sh-tool" href="#/niveau"><span class="tile-ic amber">${icon('sparkle')}</span><b>Mon niveau</b><small>Les points gagnés en s’entraînant</small></a>
+      <a class="card sh-tool" href="#/lecons"><span class="tile-ic">${icon('book')}</span><b>Toutes les leçons</b><small>Pour revoir un point précis</small></a>
+    </div>
+
+    ${displayPanel()}
+    ${deferredInstall ? `<div class="row" style="margin-top:1rem"><button class="btn primary" id="install">${icon('download')} Installer l’application</button></div>` : ''}
+    <p class="note" style="margin-top:1.5rem">Outil d’entraînement, à utiliser à l’arrêt, jamais en roulant.</p>
+  </section>`;
+  bindDisplayPanel(root, home);
   const ib = root.querySelector('#install'); if (ib) ib.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; ib.remove(); };
 }
 
@@ -295,11 +386,22 @@ function device() {
 // ---------------------------------------------------------------- aide
 function help() {
   root.innerHTML = `<section class="page help"><div class="page-head"><div><span class="eyebrow">Mode d’emploi</span><h1>Aide</h1></div></div>
-  <div class="card"><h2>Lancer l’application</h2><ol><li>Sur le PC : double-clic sur <code>Lancer Copilote R12.cmd</code> (ou <code>npm start</code>). Le navigateur s’ouvre sur <code>http://localhost:8303</code>.</li><li>Au premier chargement, tout est mis en cache : ensuite l’app marche <b>sans connexion</b>.</li><li>Pour l’installer : bouton « Installer » du navigateur (Chrome, Edge) ou menu ⋮ → « Installer l’application ».</li></ol>
-  <h3>Sur Android</h3><p>Un téléphone ne peut installer l’app que si elle est servie en <b>https</b>. Le plus simple : héberger le dossier sur un hébergement statique gratuit (GitHub Pages, Netlify…), l’ouvrir une fois dans Chrome, puis « Ajouter à l’écran d’accueil ». Les instructions détaillées sont dans <code>LISEZMOI.md</code>.</p></div>
+  <div class="card how"><h2>Comment ça marche&nbsp;?</h2>
+    <ol class="how-list">
+      <li><span class="how-n" aria-hidden="true">1</span><div><b>Ouvre l’accueil</b><p>La prochaine étape est écrite en grand. Appuie sur « Commencer » ou « Continuer ».</p></div></li>
+      <li><span class="how-n" aria-hidden="true">2</span><div><b>Suis les consignes</b><p>Chaque leçon explique un geste, puis te le fait essayer sur le Terratrip dessiné à l’écran. Tu peux revenir en arrière à tout moment.</p></div></li>
+      <li><span class="how-n" aria-hidden="true">3</span><div><b>Entraîne-toi sur la piste</b><p>Les exercices « Sur la piste » te font rouler avec le roadbook. En mode guidé, la bonne direction est surlignée.</p></div></li>
+    </ol>
+    <p class="small">Rien n’est envoyé sur Internet : ta progression reste sur cet appareil.</p>
+  </div>
+  ${displayPanel()}
+  <details class="card help-tech"${isSimple() ? '' : ' open'}><summary>Installer l’application et la lancer sur le PC</summary>
+  <h2>Lancer l’application</h2><ol><li>Sur le PC : double-clic sur <code>Lancer Copilote R12.cmd</code> (ou <code>npm start</code>). Le navigateur s’ouvre sur <code>http://localhost:8303</code>.</li><li>Au premier chargement, tout est mis en cache : ensuite l’app marche <b>sans connexion</b>.</li><li>Pour l’installer : bouton « Installer » du navigateur (Chrome, Edge) ou menu ⋮ → « Installer l’application ».</li></ol>
+  <h3>Sur Android</h3><p>Un téléphone ne peut installer l’app que si elle est servie en <b>https</b>. Le plus simple : héberger le dossier sur un hébergement statique gratuit (GitHub Pages, Netlify…), l’ouvrir une fois dans Chrome, puis « Ajouter à l’écran d’accueil ». Les instructions détaillées sont dans <code>LISEZMOI.md</code>.</p></details>
   <div class="card"><h2>Hors connexion et progression</h2><p>Les parcours, les leçons, l’historique et ton profil sont enregistrés dans le navigateur de l’appareil (stockage local, sans compte). Vider les données du site efface la progression.</p><p>État : <b id="sw">vérification…</b></p></div>
   <div class="card"><h2>Ce qu’est et n’est pas cette application</h2><ul><li>Un simulateur d’entraînement, à utiliser à l’arrêt. Ce n’est pas un outil de navigation en course.</li><li>Le comportement de l’appareil suit le mode d’emploi officiel du Terratrip 303 PLUS. Les détails absents du mode d’emploi sont listés comme hypothèses dans « Mon Terratrip ».</li><li>Le barème est un barème d’entraînement : le règlement de ton édition du Bab el Raid n’était pas accessible. Ajoute ses consignes dans « Mon Terratrip » et sur la fiche « Avant le départ ».</li></ul></div>
   </section>`;
+  bindDisplayPanel(root, help);
   const el = root.querySelector('#sw');
   if (!('serviceWorker' in navigator)) el.textContent = 'navigateur sans service worker (pas de mode hors connexion)';
   else navigator.serviceWorker.getRegistration().then(r => {
@@ -318,8 +420,14 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'extra') extraState = e.data; });
   navigator.serviceWorker.ready.then(r => { if (r.active) r.active.postMessage('fill'); });
 }
+applyDisplay();
 initFx();
 initXp(LESSONS);
+// bouton « taille du texte » de la barre du haut
+const tsBtn = document.getElementById('tsBtn');
+const paintTs = () => { const t = TEXT_SIZES[textSize() - 1]; tsBtn.innerHTML = `<span aria-hidden="true">A<small>A</small></span>`; tsBtn.title = `Taille du texte : ${t.label.toLowerCase()}. Clique pour changer.`; tsBtn.setAttribute('aria-label', tsBtn.title); tsBtn.dataset.ts = t.n; };
+paintTs(); tsBtn.onclick = () => nextTextSize();
+onDisplay(() => { paintTs(); moveNav(true); });
 // bouton son de la barre du haut
 const sndBtn = document.getElementById('sndBtn');
 const paintSnd = (m) => { sndBtn.innerHTML = icon(m ? 'mute' : 'sound'); sndBtn.title = m ? 'Son coupé : clique pour l’activer' : 'Son activé : clique pour le couper'; sndBtn.setAttribute('aria-label', sndBtn.title); sndBtn.classList.toggle('off', m); };

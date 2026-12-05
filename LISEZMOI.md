@@ -31,6 +31,7 @@ Un téléphone n’installe une application web que si elle est servie en **http
 
 | Rubrique | Ce que tu y fais |
 |---|---|
+| **Mode simple** (par défaut) | Pensé pour quelqu’un qui découvre : l’accueil montre la prochaine étape en grand avec un seul bouton, puis les 9 étapes dans l’ordre (fait / à faire / ensuite). Menus réduits à Accueil, Leçons, Parcours et Aide ; les autres pages restent dans « Autres outils ». Avant un parcours : un bouton « Démarrer l’exercice » (solo, guidé), les réglages sont repliés. Bloc **Affichage** (accueil et Aide) : taille du texte Normal / Grand / Très grand et choix Simple / Complet. Bouton « Aa » en haut pour changer la taille du texte d’un clic. |
 | **Leçons** (13) | Une manipulation à la fois, 3 à 8 min : quand l’utiliser → démonstration → à toi → résultat attendu → effet d’un mauvais appui. Afficheur à 7 segments comme le vrai (chiffres fantômes visibles). Étapes cliquables, « Recommencer l’étape », indices en trois niveaux (une piste, la solution, « Montre-moi » rejoué sur l’appareil), aide proposée après trois erreurs. Banc de roulage et « mémoire interne ». |
 | **Séance du jour** | Révisions espacées des 22 gestes : consigne courte, sans aide, chronométrée. Un geste réussi revient à J+1, J+3, J+7, J+15, J+30 ; un geste raté revient vite. Les erreurs des parcours y ajoutent les gestes concernés. |
 | **Prêt pour le départ** | Indicateur sur l’accueil : leçons, gestes solides, parcours réussis en examen, contrôles faits sur la R12. |
@@ -52,7 +53,7 @@ Un téléphone n’installe une application web que si elle est servie en **http
 
 ## Vérifications faites avant livraison
 
-Tests automatiques (`npm test`, Node.js 22 ou plus récent, 44 tests, tous réussis, relancés par GitHub à chaque modification) :
+Tests automatiques (`npm test`, Node.js 22 ou plus récent, 48 tests, tous réussis, relancés par GitHub à chaque modification) :
 - pédagogie : chaque « Montre-moi » réussit vraiment son exercice, parasites, révisions espacées, séance du jour, liens du débriefing, calculs d’étalonnage ;
 - leçons : chaque exercice peut s’ouvrir directement et se refaire après une erreur (CLR trop tôt, FRZ ou ± de trop, PROBE maintenu, TOP raté) ;
 - banc de roulage des leçons : il repart de zéro à chaque étape et roule jusqu’à son arrêt automatique, même après une démonstration ;
@@ -70,6 +71,7 @@ Tests automatiques (`npm test`, Node.js 22 ou plus récent, 44 tests, tous réus
 - avance et retard ont le bon signe (trop lent → retard, écart positif) ;
 - le scénario « Étalonnage » se corrige par la méthode 0100, et le recalage qui suit est contrôlé ;
 - la dérive d’étalonnage grandit avec la distance.
+- affichage : mode simple et texte « Grand » au premier lancement, taille du texte bornée de 1 à 3, choix enregistrés.
 
 Dans le navigateur, sur PC (1024×768) et sur un écran de téléphone (375×812) : parcours débutant de bout en bout jusqu’au débriefing, rejeu depuis une case, leçon validée au clavier, écran de régularité, puis **rechargement serveur arrêté** (l’app et l’historique restent disponibles et un parcours se lance hors connexion).
 
