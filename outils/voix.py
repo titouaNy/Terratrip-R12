@@ -131,7 +131,7 @@ for attempt in range(4):
     again = []
     while todo:
         batch, n = [], 0  # phrases de longueur voisine, dites et réécoutées ensemble
-        while todo and len(batch) < 10 and (not batch or n + len(todo[0][1]) < 720):
+        while todo and len(batch) < 10 and (not batch or n + len(todo[0][1]) < 460):
             n += len(todo[0][1]); batch.append(todo.pop(0))
         clips = [trim(a) for a in speak_all([words(t) for _, t in batch], attempt)]
         for (i, text), a, heard in zip(batch, clips, listen_all(batch, clips)):
