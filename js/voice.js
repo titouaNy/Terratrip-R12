@@ -52,6 +52,12 @@ export function chunks(text, max = 180) {
   }
   return out;
 }
+/** Regroupe les phrases d'un même bloc : dites d'un seul souffle, elles sonnent plus naturel. */
+export function flow(text, max = 240) {
+  const out = [];
+  for (const p of chunks(text)) { const k = out.length - 1; if (k >= 0 && (out[k] + ' ' + p).length <= max) out[k] += ' ' + p; else out.push(p); }
+  return out;
+}
 /** Nom de fichier d'une phrase enregistrée (FNV-1a sur la phrase prête à dire). */
 export function clipId(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 const hasClip = (s) => CLIPS.has(clipId(s));
@@ -100,15 +106,16 @@ const setSpeaking = (v) => { if (!v && mark) { const m = mark; mark = null; m(-1
 // ---------------------------------------------------------------- phrases enregistrées
 const blobs = new Map();
 const clip = (s) => { const id = clipId(s); if (!blobs.has(id)) blobs.set(id, fetch(`voix/${id}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch((e) => { blobs.delete(id); throw e; })); return blobs.get(id); };
-/** Joue les phrases à la suite ; renvoie false si une phrase manque (hors connexion avant la fin de l'installation). */
+/** Joue les phrases à la suite ; une phrase introuvable est passée, le temps de la lire à l'écran. Renvoie -2 si le navigateur attend un geste. */
 async function playClips(parts, my) {
   for (let i = 0; i < parts.length; i++) {
-    let url; try { url = await clip(parts[i].p); } catch { return i; }
+    let url = null; try { if (hasClip(parts[i].p)) url = await clip(parts[i].p); } catch { /* hors connexion avant la fin de l'installation */ }
     if (my !== token) return -1;
-    if (parts[i + 1]) clip(parts[i + 1].p).catch(() => {}); // prépare la suivante
+    if (parts[i + 1] && hasClip(parts[i + 1].p)) clip(parts[i + 1].p).catch(() => {}); // prépare la suivante
     if (mark && (i === 0 || parts[i].seg !== parts[i - 1].seg)) mark(parts[i].seg);
+    if (!url) { await new Promise(r => setTimeout(r, Math.min(5000, parts[i].p.length * 55))); if (my !== token) return -1; continue; }
     player.src = url; player.playbackRate = voiceRate(); player.preservesPitch = true;
-    try { await player.play(); } catch (e) { if (my === token && e.name === 'NotAllowedError') return -2; if (my !== token) return -1; return i; }
+    try { await player.play(); } catch (e) { if (my === token && e.name === 'NotAllowedError') return -2; if (my !== token) return -1; continue; }
     await new Promise(r => { player.onended = r; player.onpause = () => { if (my !== token) r(); }; player.onerror = r; });
     if (my !== token) return -1;
     await new Promise(r => setTimeout(r, parts[i + 1] && parts[i + 1].seg !== parts[i].seg ? 260 : 90));
@@ -117,7 +124,9 @@ async function playClips(parts, my) {
   return -1;
 }
 
-const partsOf = (text) => (Array.isArray(text) ? text : [text]).flatMap((t, seg) => chunks(speakable(t)).map(p => ({ p, seg })));
+const partsOf = (text) => (Array.isArray(text) ? text : [text]).flatMap((t, seg) => { const s = speakable(t), f = own() ? flow(s) : null; return (f && f.every(hasClip) ? f : chunks(s)).map(p => ({ p, seg })); });
+/** La voix enregistrée est utilisée, sauf si une voix de l'appareil a été choisie. */
+const own = () => !!player && !store.prefs().voiceName;
 const hush = () => { if (synth) synth.cancel(); if (player && !player.paused) player.pause(); };
 
 function run(text, opts = {}) {
@@ -127,9 +136,9 @@ function run(text, opts = {}) {
   const parts = partsOf(text);
   if (!parts.length) return;
   const end = () => { if (my !== token) return; setSpeaking(false); if (opts.onEnd) opts.onEnd(); };
-  if (player && !store.prefs().voiceName && parts.every(x => hasClip(x.p))) {
+  if (own()) {
     setSpeaking(true);
-    playClips(parts, my).then(k => { if (my !== token) return; if (k === -2) { pending = [text, opts]; setSpeaking(false); } else if (k >= 0) synthesize(parts.slice(k), my, end, text, opts); else end(); });
+    playClips(parts, my).then(k => { if (my !== token) return; if (k === -2) { pending = [text, opts]; setSpeaking(false); } else end(); });
   } else synthesize(parts, my, end, text, opts);
 }
 

@@ -1,5 +1,5 @@
 // Liste toutes les phrases que la voix peut dire (JSON sur la sortie standard). Utilisé par outils/voix.py et par les tests.
-import { fixedTexts, phrases } from '../js/paroles.js';
+import { fixedTexts, looseTexts, phrases } from '../js/paroles.js';
 import { clipId } from '../js/voice.js';
 import { createCoach, distTxt, caseDir } from '../js/guide.js';
 import { Run } from '../js/sim.js';
@@ -34,5 +34,5 @@ export function trackTexts() {
   T.push('Tu es à l’heure. Garde cette vitesse. Plus d’une minute de retard. Plus d’une minute d’avance.');
   return T;
 }
-export const allPhrases = () => phrases([...fixedTexts(), ...trackTexts()]);
+export const allPhrases = () => phrases(fixedTexts(), [...looseTexts(), ...trackTexts()]);
 if (process.argv[1] && process.argv[1].endsWith('phrases.mjs')) console.log(JSON.stringify(allPhrases().map(p => [clipId(p), p]), null, 0));

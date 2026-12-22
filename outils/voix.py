@@ -109,6 +109,8 @@ def listen(clips):
 
 
 todo = sorted(((i, t) for i, t in phrases[part - 1::total] if not (OUT / f'{i}.mp3').exists()), key=lambda x: len(x[1]))
+first = set(os.environ.get('DABORD', '').split())  # phrases à enregistrer avant les autres
+todo = [x for x in todo if x[0] in first] + [x for x in todo if x[0] not in first]
 best = {}
 for attempt in range(4):
     again = []

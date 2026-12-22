@@ -3,7 +3,7 @@
 import { LESSONS, EFFECTS, NOOP, stepSpeech, stepTalk, REMEDY } from './lessons.js';
 import { SCENARIOS } from './scenarios.js';
 
-import { htmlToText, chunks, speakable } from './voice.js';
+import { htmlToText, chunks, flow, speakable } from './voice.js';
 
 export const PITCH = {
   'prise-en-main': 'Découvrir les touches et les deux écrans du Terratrip.',
@@ -28,11 +28,11 @@ export const doneTalk = (nxt) => `Leçon terminée, bravo ! ${nxt ? `La suite. $
 /** Écart à un contrôle, à la seconde jusqu'à une minute. */
 export const gapTalk = (d) => { const r = Math.round(d), a = Math.abs(r), s = r > 0 ? 'retard' : 'avance'; return !r ? 'Pile à l’heure.' : a > 60 ? `Plus d’une minute ${r > 0 ? 'de retard' : 'd’avance'}.` : `${a} seconde${a > 1 ? 's' : ''} ${r > 0 ? 'de ' : 'd’'}${s}.`; };
 
-/** Textes fixes de l'app ; ceux de la piste sont relevés en plus en jouant les parcours (outils/phrases.mjs). */
+/** Textes fixes de l'app, dits par blocs entiers ; ceux de la piste sont relevés en plus en jouant les parcours (outils/phrases.mjs). */
 export function fixedTexts() {
   const T = ['Voix activée. Je te guide.', 'Voilà ma voix. Je te guide pendant les leçons et sur la piste.', 'Réussi.', 'Bravo, réussi ! Appuie sur Suivant.', 'Bravo, réussi ! Appuie sur Terminer.', 'À toi maintenant. L’étape repart de zéro.', 'Besoin d’aide ? Appuie sur Une piste, ou sur Montre-moi.', doneTalk(null), ...Object.values(EFFECTS), ...Object.values(NOOP)];
   const items = [...LESSONS, ...SCENARIOS].filter(x => PITCH[x.id]);
-  for (const x of items) for (let i = 0; i < 9; i++) T.push(homeTalk(i, i, 9, x));
+  for (const [id] of Object.entries(PITCH)) { const i = Object.keys(PITCH).indexOf(id), x = items.find(y => y.id === id); T.push(homeTalk(1, i, 9, x)); if (!i) T.push(homeTalk(0, i, 9, x)); }
   T.push(homeTalk(9, -1, 9, null));
   for (const L of LESSONS) {
     T.push(doneTalk(L));
@@ -44,11 +44,12 @@ export function fixedTexts() {
     }
   }
   for (const s of SCENARIOS) T.push(briefTalk(s));
-  const labels = Object.values(REMEDY).map(r => r.label);
-  for (const v of ['Parfait', 'Réussi', 'À retravailler', 'Exercice non terminé']) T.push(debriefTalk(v, true, []), debriefTalk(v, false, labels));
+  for (const v of ['Parfait', 'Réussi', 'À retravailler', 'Exercice non terminé']) T.push(debriefTalk(v, true, []), debriefTalk(v, false, []));
   for (let d = -61; d <= 61; d++) T.push(gapTalk(d));
   for (let k = 1; k <= 6; k++) T.push(`Contrôle ${k}.`);
   return T;
 }
+/** Bouts de texte réunis sur le moment (débriefing) : une phrase à la fois. */
+export const looseTexts = () => [...['Parfait', 'Réussi', 'À retravailler', 'Exercice non terminé'].map(v => debriefTalk(v, false, Object.values(REMEDY).map(r => r.label)))];
 /** Phrases prêtes à enregistrer, sans doublon. */
-export const phrases = (texts) => [...new Set(texts.flatMap(t => chunks(speakable(t))))];
+export const phrases = (blocks, loose = []) => [...new Set([...blocks.flatMap(t => flow(speakable(t))), ...loose.flatMap(t => chunks(speakable(t)))])];
