@@ -333,12 +333,13 @@ export function startSim(root, scn, opts, onEnd) {
 
   // ----- voix et consigne du moment -----
   const coach = createCoach(run, (t) => say(t, { keep: true }), { guided, crew });
-  const CUE = { left: 'M17 21V12H6M10 7l-5 5 5 5', right: 'M7 21V12h11M14 7l5 5-5 5', straight: 'M12 21V4M6 10l6-6 6 6', uturn: 'M7 21V9a5 5 0 0 1 10 0v7M13 12l4 4 4-4', back: 'M12 3v17M6 14l6 6 6-6', go: 'M12 20V5M5 12l7-7 7 7', flag: 'M6 21V4h12l-3 4 3 4H6', reset: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 9v6', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2', stop: 'M8 3h8l5 5v8l-5 5H8l-5-5V8ZM8 12h8', slow: 'M12 4v16M5 13l7 7 7-7', fuse: 'M13 3 6 13h5l-1 8 7-10h-5Z', power: 'M12 3v9M7 6a8 8 0 1 0 10 0', device: 'M3 6h18v12H3ZM10 9h8v5h-8ZM6 10h1M6 14h1' };
+  const CUE = { left1: 'M15 21v-6L7 5M6 11V4h7', right1: 'M9 21v-6L17 5M18 11V4h-7', left: 'M17 21V12H6M10 7l-5 5 5 5', right: 'M7 21V12h11M14 7l5 5-5 5', straight: 'M12 21V4M6 10l6-6 6 6', uturn: 'M7 21V9a5 5 0 0 1 10 0v7M13 12l4 4 4-4', back: 'M12 3v17M6 14l6 6 6-6', go: 'M12 20V5M5 12l7-7 7 7', flag: 'M6 21V4h12l-3 4 3 4H6', reset: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 9v6', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2', stop: 'M8 3h8l5 5v8l-5 5H8l-5-5V8ZM8 12h8', slow: 'M12 4v16M5 13l7 7 7-7', fuse: 'M13 3 6 13h5l-1 8 7-10h-5Z', power: 'M12 3v9M7 6a8 8 0 1 0 10 0', device: 'M3 6h18v12H3ZM10 9h8v5h-8ZM6 10h1M6 14h1' };
   let cueH = '';
   const paintCue = () => {
     const c = coach.tick(performance.now() / 1000);
     const el = $('#cue'); if (!c || !el) return;
-    if (c.kind !== cueH) { cueH = c.kind; el.dataset.kind = c.kind; $('#cueIc').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CUE[c.kind] || CUE.straight}"/></svg>`; }
+    const ic = /légèrement/.test(c.title) && CUE[c.kind + 1] ? c.kind + 1 : c.kind;
+    if (ic !== cueH) { cueH = ic; el.dataset.kind = c.kind; $('#cueIc').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CUE[ic] || CUE.straight}"/></svg>`; }
     if ($('#cueT').textContent !== c.title) $('#cueT').textContent = c.title;
     if ($('#cueS').textContent !== c.sub) $('#cueS').textContent = c.sub;
     // montre où appuyer

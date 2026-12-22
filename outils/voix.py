@@ -49,6 +49,7 @@ def words(s):
         return f"{n(a)} virgule {' '.join(['zéro'] * (len(b) - len(b.lstrip('0'))) + ([n(b.lstrip('0'))] if b.lstrip('0') else []))}"
     s = re.sub(r'(\d+),(\d+)', dec, s)
     s = re.sub(r'\b1 (seconde|minute)', r'une \1', s)
+    s = re.sub(r'\brs ?(\d)', r'èr esse \1', s, flags=re.I)
     return re.sub(r'\d+', lambda m: n(m[0]), s)
 
 
