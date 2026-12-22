@@ -17,7 +17,7 @@ export function transition(render) {
 const REVEAL = [
   '.page > .page-head', '.page > .hero', '.page > .brief-head', '.page > .deb-head', '.page > .card', '.page > details', '.page > .note',
   '.page > .section-t', '.grid > *', '.path > li', '.stats > *', '.cols2 > *', '.hist-list > *', '.lesson-checks > li', '.page > .row',
-  '.page > .sheet', '.lesson-text > *', '.lesson-dev > *', '.page > .back',
+  '.lesson-text > *', '.lesson-dev > *', '.page > .back',
 ].join(',');
 let io = null;
 function reveal(root) {

@@ -19,7 +19,7 @@ export const PAGES = {
   parcours: 'Ici, tu prends la piste avec le roadbook. Si tu débutes, choisis Premiers kilomètres.',
   voiture: 'Voici les contrôles à faire sur la vraie voiture, à l’arrêt. Coche-les un par un.',
   appareil: 'Ici, note ce que tu sais de ton Terratrip. Si tu ne sais pas, ne change rien.',
-  fiches: 'Voici deux fiches à imprimer et à garder dans la voiture.',
+  fiches: 'Voici quatre fiches à imprimer, pour le garage et pour la voiture.',
   historique: 'Ici, tu retrouves tes exercices et tes leçons terminées.',
   niveau: 'Voici ton niveau. Chaque exercice réussi te fait progresser.',
   aide: 'Ici, tu règles ma voix et la taille du texte. Et si tu as une question, touche le petit soleil.',

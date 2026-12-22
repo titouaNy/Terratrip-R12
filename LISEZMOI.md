@@ -42,7 +42,7 @@ Un téléphone n’installe une application web que si elle est servie en **http
 | **Sons** | Clic des touches, bip « Erreur » du Terratrip, réussite / erreur, moteur de la R12 et graviers dans le simulateur. Tout est synthétisé, sans fichier. Bouton haut-parleur en haut à droite pour couper le son. |
 | **Débriefing** | Points de contrôle, écarts de temps, erreurs de navigation et de manipulation, courbe de l’écart du Terratrip à chaque case (dérive ou écart ponctuel), déroulé dans l’ordre, **rejeu depuis la case où tu as décroché**, et « À retravailler » : chaque erreur renvoie à l’exercice qui l’entraîne. |
 | **Mon Terratrip** | Identification du modèle, sondes, télécommande, numéros d’étalonnage C1/C2, rôles, et tableau des fonctions confirmées par le mode d’emploi. |
-| **Fiches** | « Avant le départ » (une page A4) et mémo « écart de distance / mauvaise piste / compteur indisponible ». Boutons d’impression. |
+| **Fiches** | Quatre pages A4 à imprimer, ensemble ou une par une : « Les 12 touches », « Les gestes », « En cas de problème », « Avant le départ » (reprend « Mon Terratrip »). |
 | **Historique** | Exercices et leçons terminées, stockés sur l’appareil. |
 
 ## Commandes clavier du simulateur

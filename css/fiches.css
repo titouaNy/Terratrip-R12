@@ -1,0 +1,98 @@
+/* Fiches à imprimer. Toutes les mesures des fiches sont en « mm de papier » : --m vaut 1/190 de la largeur
+   de l'aperçu à l'écran, et 1 mm à l'impression. La page utile fait 190 × 277 mm (A4, marges de 10 mm). */
+.fiches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.6rem 2rem; margin-top: 2.2rem; }
+.f-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .8rem; }
+html:not(.in-sim) .f-bar h2 { margin: 0; font-size: 1.4rem; } .f-bar p { margin: .1rem 0 0; color: var(--sable); }
+.f-bar .btn { flex: none; }
+.fiche { container-type: inline-size; background: #fff; border-radius: 6px; overflow: hidden; }
+@media (max-width: 760px) { .fiches { grid-template-columns: minmax(0, 1fr); } }
+
+.f-in { --m: calc(100cqw / 210); --bleu: #1d4fa6; --rge: #c8281b; --jn: #f9c80e; box-sizing: border-box; height: calc(297 * var(--m)); padding: calc(10 * var(--m)); display: flex; flex-direction: column;
+  font: 500 calc(4.7 * var(--m))/1.28 var(--font); color: #14110d; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.f-in *, .f-in *::before { box-sizing: border-box; }
+.f-in :is(p, ul, ol, h2, h3) { margin: 0; } .f-in :is(ul, ol) { padding: 0; list-style: none; }
+html:not(.in-sim) .f-in :is(h2, h3) { color: #14110d; font-family: "Bricolage Grotesque", var(--font); font-stretch: 75%; font-weight: 800; letter-spacing: 0; text-transform: none; }
+html:not(.in-sim) .f-in h3 { font-size: calc(7.4 * var(--m)); line-height: 1.02; }
+.f-in b { font-weight: 750; color: inherit; } .f-in small { font-size: inherit; color: inherit; }
+/* à ne jamais faire : blanc sur noir, visible aussi en noir et blanc */
+.f-in strong { display: inline-block; padding: 0 calc(1.4 * var(--m)); border-radius: calc(.8 * var(--m)); background: #14110d; color: #fff; font-weight: 750; }
+
+/* en-tête : la ligne jaune et rouge de la carrosserie traverse la page et rejoint la R12 */
+.f-head { position: relative; flex: none; height: calc(35 * var(--m)); margin-bottom: calc(4 * var(--m)); }
+.f-head img { position: absolute; right: 0; top: 0; width: calc(36 * var(--m)); height: calc(36 * var(--m)); max-width: none; }
+.f-head i { position: absolute; left: 0; right: calc(18 * var(--m)); height: 0; }
+.f-head .f-y { top: calc(18.2 * var(--m)); border-top: calc(3 * var(--m)) solid var(--jn); } .f-head .f-r { top: calc(21.2 * var(--m)); border-top: calc(3 * var(--m)) solid var(--rge); }
+html:not(.in-sim) .f-head h2 { position: absolute; left: 0; bottom: calc(18.5 * var(--m)); font-size: calc(18.5 * var(--m)); line-height: .82; white-space: nowrap; }
+.f-head p { position: absolute; left: 0; top: calc(26.4 * var(--m)); font-size: calc(5.4 * var(--m)); line-height: 1.2; }
+.f-in footer { flex: none; margin-top: auto; padding-top: calc(2 * var(--m)); font-size: calc(3.7 * var(--m)); line-height: 1.25; }
+
+/* touches */
+.fk { flex: none; display: block; width: calc(21 * var(--m)); height: auto; overflow: visible; font-family: "Bricolage Grotesque", var(--font); font-stretch: 75%; font-weight: 800; }
+.fk path { fill: var(--bleu); stroke: #14110d; stroke-width: 1.6; } .fk-red path { fill: var(--rge); }
+.fk text { fill: #fff; } .fk .k-a { font-size: 21px; } .fk .k-s { font-size: 14px; } .fk .k-e { font-size: 13px; } .fk-red .k-a { font-size: 24px; }
+.fk .k-c { fill: #fff; } .fk .k-d { fill: var(--rge); font-size: 17px; }
+.pr { position: relative; flex: none; display: grid; justify-items: center; } .pr small { font-size: calc(3.7 * var(--m)); line-height: 1.15; font-weight: 650; }
+.hold { position: absolute; right: calc(-2 * var(--m)); top: calc(-2 * var(--m)); padding: 0 calc(1.3 * var(--m)); border: calc(.5 * var(--m)) solid #14110d; border-radius: calc(3 * var(--m)); background: #fff; font-size: calc(4 * var(--m)); line-height: 1.25; white-space: nowrap; }
+.dg { display: flex; gap: calc(.7 * var(--m)); height: calc(14.5 * var(--m)); align-items: center; }
+.dg i { width: calc(7.6 * var(--m)); height: calc(7.6 * var(--m)); display: grid; place-items: center; border: calc(.6 * var(--m)) solid var(--bleu); border-radius: 50%; color: var(--rge); font: 800 calc(5.6 * var(--m))/1 "Bricolage Grotesque", var(--font); font-stretch: 75%; }
+
+/* écran : cadre rouge de l'appareil, fond blanc pour économiser l'encre */
+.fl { display: grid; gap: calc(1.4 * var(--m)); padding: calc(1.6 * var(--m)) calc(2 * var(--m)); border: calc(1.1 * var(--m)) solid var(--rge); border-radius: calc(1.4 * var(--m)); }
+.fl > div { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 calc(1.2 * var(--m)); } .fl small { grid-column: 1 / -1; font-size: calc(3 * var(--m)); line-height: 1; font-weight: 700; }
+.fl .seg7 { height: calc(var(--seg, 7.4) * var(--m)); width: auto; filter: none; margin: 0; } .fl .seg7 .off { opacity: .06; } .fl-m { justify-self: end; } .fl .fl-h { --seg: 6; row-gap: calc(1 * var(--m)); }
+
+/* 1. les 12 touches */
+.t-top { display: grid; grid-template-columns: 64fr 122fr; gap: calc(5 * var(--m)); align-items: center; padding-bottom: calc(4 * var(--m)); }
+.t-top .fl { --seg: 13; padding: calc(3 * var(--m)); } .t-top .fl small { font-size: calc(4.2 * var(--m)); }
+.t-clr { display: grid; gap: calc(3 * var(--m)); } .t-clr > div { display: flex; align-items: center; gap: calc(4 * var(--m)); } .t-clr .fk { width: calc(30 * var(--m)); }
+#f-touches p > b { display: block; font: 800 calc(6.6 * var(--m))/1.05 "Bricolage Grotesque", var(--font); font-stretch: 75%; margin-bottom: calc(.6 * var(--m)); }
+#f-touches .t-pad p > b + b { display: inline; }
+.t-pad { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 0 calc(3 * var(--m)); }
+.t-pad > div { display: flex; align-items: center; gap: calc(3.5 * var(--m)); border-top: calc(.35 * var(--m)) solid #14110d; } .t-pad p { flex: 1; } .t-l { text-align: right; justify-content: flex-end; }
+.t-pad .fk { width: calc(33 * var(--m)); }
+#f-touches .t-pad p b ~ b { display: inline; font: inherit; font-weight: 750; }
+
+/* 2. les gestes : trois colonnes, comme un roadbook */
+.g-list { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); border: calc(.6 * var(--m)) solid #14110d; }
+.g-row { display: grid; grid-template-columns: calc(40.5 * var(--m)) minmax(0, 1fr) calc(42 * var(--m)); min-height: 0; } .g-row + .g-row { border-top: calc(.6 * var(--m)) solid #14110d; }
+.g-row > * { padding: calc(1.6 * var(--m)) calc(3 * var(--m)); align-self: stretch; } .g-row > * + * { border-left: calc(.35 * var(--m)) solid #14110d; }
+.g-row h3 { display: flex; flex-direction: column; justify-content: center; } .g-row h3 small { font: 500 calc(4.4 * var(--m))/1.2 var(--font); margin-top: calc(1.2 * var(--m)); }
+.g-how { display: flex; flex-direction: column; justify-content: center; gap: calc(1 * var(--m)); font-size: calc(4.3 * var(--m)); line-height: 1.2; }
+.seq { display: flex; align-items: flex-start; gap: calc(2 * var(--m)); } .g-how .hold { right: calc(-3 * var(--m)); } .g-how .pr:has(.hold) + .pr { margin-left: calc(2 * var(--m)); }
+.g-two { display: flex; gap: calc(5 * var(--m)); } .g-two > span { display: flex; align-items: center; gap: calc(2 * var(--m)); }
+.g-scr { display: grid; align-content: center; } .g-scr .fl { width: 100%; }
+
+/* 3. en cas de problème */
+.p-first { flex: none; padding: calc(2.4 * var(--m)) calc(3.5 * var(--m)); border: calc(1 * var(--m)) solid #14110d; border-radius: calc(1.5 * var(--m)); font-size: calc(5.4 * var(--m)); font-weight: 650; }
+.p-first b { margin-right: calc(3 * var(--m)); font: 800 calc(7 * var(--m))/1 "Bricolage Grotesque", var(--font); font-stretch: 75%; }
+.p-list { flex: 1; margin-top: calc(1.5 * var(--m)); display: grid; grid-auto-rows: 1fr; }
+.p-row { display: grid; grid-template-columns: calc(44 * var(--m)) 1fr; gap: calc(5 * var(--m)); align-items: center; border-bottom: calc(.35 * var(--m)) solid #14110d; } .p-row .fl { --seg: 6.4; }
+.p-row p, .p-lost p, .p-lost li { margin-top: calc(1 * var(--m)) !important; }
+.p-gap { display: flex; justify-content: space-around; align-items: flex-end; } .p-gap span { display: flex; align-items: flex-end; gap: calc(1.4 * var(--m)); border-bottom: calc(.6 * var(--m)) solid #14110d; padding: 0 calc(1.5 * var(--m)); }
+.p-gap i { width: 0; height: calc(var(--h) * 3 * var(--m)); border-left: calc(3.6 * var(--m)) solid var(--rge); }
+.p-lost { flex: none; margin-top: calc(3.5 * var(--m)); padding: calc(3 * var(--m)) calc(3.5 * var(--m)); border: calc(1 * var(--m)) solid #14110d; border-radius: calc(1.5 * var(--m)); }
+.p-lost ol { counter-reset: n; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; grid-auto-flow: column; gap: calc(.5 * var(--m)) calc(5 * var(--m)); margin-top: calc(1.5 * var(--m)); }
+.p-lost li { counter-increment: n; display: block; position: relative; padding-left: calc(9 * var(--m)); } .p-lost li::before { content: counter(n); position: absolute; left: 0; top: calc(-.9 * var(--m)); font: 800 calc(8 * var(--m))/1 "Bricolage Grotesque", var(--font); font-stretch: 75%; color: var(--rge); }
+.p-end { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: calc(6 * var(--m)); margin-top: calc(3.5 * var(--m)); font-size: calc(4.4 * var(--m)); } .p-end b { display: block; font: 800 calc(5.8 * var(--m))/1.1 "Bricolage Grotesque", var(--font); font-stretch: 75%; }
+
+/* 4. avant le départ */
+#f-depart .f-in { font-size: calc(5 * var(--m)); }
+.d-row { display: grid; gap: calc(5 * var(--m)); } .d-3 { grid-template-columns: 1fr 1fr 1fr; } .d-2 { grid-template-columns: 1fr 1fr; }
+.fd { display: flex; flex-direction: column; min-width: 0; margin-top: calc(2 * var(--m)); } .fd small { display: block; font-size: calc(3.9 * var(--m)); line-height: 1.15; } .fd b { flex: 1; display: flex; align-items: flex-end; min-height: calc(9 * var(--m)); padding-top: calc(2.4 * var(--m)); border-bottom: calc(.4 * var(--m)) solid #14110d; font-size: calc(4.9 * var(--m)); line-height: 1.2; overflow-wrap: anywhere; }
+.fd.big b { min-height: calc(12 * var(--m)); font: 800 calc(9 * var(--m))/1 "Bricolage Grotesque", var(--font); font-stretch: 75%; }
+.d-cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; gap: calc(3 * var(--m)) calc(9 * var(--m)); }
+.d-cols h3 { margin-bottom: calc(2 * var(--m)) !important; }
+.ck { position: relative; padding: calc(.9 * var(--m)) 0 calc(.9 * var(--m)) calc(8.5 * var(--m)); } .ck::before { content: ""; position: absolute; left: 0; top: calc(1 * var(--m)); width: calc(5.6 * var(--m)); height: calc(5.6 * var(--m)); border: calc(.6 * var(--m)) solid #14110d; border-radius: calc(.8 * var(--m)); }
+.d-inl { display: flex; flex-wrap: wrap; gap: 0 calc(6 * var(--m)); margin-top: calc(2 * var(--m)) !important; } .d-cols p { margin-top: calc(2 * var(--m)) !important; }
+.d-help { flex: none; }
+
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  #view:has(> .fiches-page) { padding: 0 !important; } /* sinon une cinquième feuille, blanche */
+  .fiches-page, .fiches { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .fiches-page *, .fiches-page { animation: none !important; transition: none !important; }
+  .f-item.f-skip { display: none; }
+  .fiche { container-type: normal; width: 190mm; border-radius: 0; overflow: visible; }
+  .f-in { --m: 1mm; width: 190mm; height: 276mm; padding: 0; break-inside: avoid; }
+  .f-item:not(:last-child) { break-after: page; } .f-item:not(.f-skip):not(:has(~ .f-item:not(.f-skip))) { break-after: auto; }
+}

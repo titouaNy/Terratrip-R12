@@ -173,7 +173,7 @@ function home() {
       <a class="card nav-card" href="#/lecons"><span class="tile-ic">${icon('book')}</span><h2>Leçons</h2><p>${LESSONS.length} mini-leçons de 3 à 8 min · ${nDone} terminée${nDone > 1 ? 's' : ''}.</p></a>
       <a class="card nav-card" href="#/parcours"><span class="tile-ic amber">${icon('route')}</span><h2>Parcours</h2><p>${SCENARIOS.length} mises en situation, solo ou équipage, guidé ou examen.</p></a>
       <a class="card nav-card" href="#/appareil"><span class="tile-ic blue">${icon('device')}</span><h2>Mon Terratrip</h2><p>Identification, accessoires, sonde et fonctions confirmées.</p></a>
-      <a class="card nav-card" href="#/fiches"><span class="tile-ic cream">${icon('sheet')}</span><h2>Fiches</h2><p>« Avant le départ » et le mémo de secours, à imprimer.</p></a>
+      <a class="card nav-card" href="#/fiches"><span class="tile-ic cream">${icon('sheet')}</span><h2>Fiches</h2><p>Les touches, les gestes, les pannes et le départ, à imprimer.</p></a>
       <a class="card nav-card" href="#/historique"><span class="tile-ic green">${icon('history')}</span><h2>Historique</h2><p>${h.length} exercice${h.length > 1 ? 's' : ''} enregistré${h.length > 1 ? 's' : ''} sur cet appareil, sans compte.</p></a>
       <a class="card nav-card" href="#/voiture"><span class="tile-ic">${icon('wrench')}</span><h2>Sur la R12</h2><p>Les contrôles à faire sur la vraie voiture et le calcul du numéro d’étalonnage.</p></a>
       <a class="card nav-card" href="#/aide"><span class="tile-ic cream">${icon('help')}</span><h2>Aide</h2><p>Lancer l’app, l’installer, l’utiliser hors connexion.</p></a>
@@ -236,7 +236,7 @@ function simpleHome() {
     <h2 class="sh-t sh-more">Au garage</h2>
     <div class="sh-in">
       <div class="sh-tools">
-        <a class="sh-tool" href="#/fiches">${icon('sheet')}<span><b>Fiches à imprimer</b><small>Le mémo à garder dans la voiture</small></span></a>
+        <a class="sh-tool" href="#/fiches">${icon('sheet')}<span><b>Fiches à imprimer</b><small>Pour le garage et la voiture</small></span></a>
         <a class="sh-tool" href="#/voiture">${icon('wrench')}<span><b>Sur la vraie R12</b><small>Les contrôles à faire au garage</small></span></a>
         <a class="sh-tool" href="#/appareil">${icon('device')}<span><b>Mon Terratrip</b><small>Réglages et noms de l’équipage</small></span></a>
         <a class="sh-tool" href="#/historique">${icon('history')}<span><b>Mes résultats</b><small>Les exercices déjà faits</small></span></a>
