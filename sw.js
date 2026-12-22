@@ -13,7 +13,7 @@ const PISTE = [
   './img/piste/r12-dos.webp', './img/piste/reperes.webp', './img/piste/sol-relief.webp', './img/piste/sol.webp',
 ];
 const CORE = [
-  './', './index.html', './manifest.webmanifest', './css/bravette.css', './css/conduite.css', './css/fx.css',
+  './', './index.html', './manifest.webmanifest', './css/bravette.css', './css/conduite.css', './css/fiches.css', './css/fx.css',
   './css/journee.css', './css/learn.css', './css/simple.css', './css/style.css', './css/theme.css', './fonts/atkinson-hyperlegible-next.woff2',
   './fonts/bricolage-grotesque.woff2', './fonts/imbue.woff2', './js/app.js', './js/arrivee.js', './js/art.js', './js/bravette.js',
   './js/car.js', './js/cine.js', './js/device-ui.js', './js/device.js', './js/display.js', './js/features.js',
