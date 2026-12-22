@@ -385,7 +385,6 @@ html.in-sim .live-grid span { font-size: .85rem; color: var(--muted); }
 @media (max-width: 1400px) and (min-width: 981px) {
   .sim-grid { grid-template-columns: 262px minmax(0, 1fr) 392px; gap: 10px; padding: 10px; }
   .dash-panel { padding: 10px 10px 24px; }
-  .tt { --kw: 56px; --kh: 44px; --rw: 60px; } .tt .k-main { font-size: 13px; }
   .drive button { min-height: 60px; }
   .live-grid { grid-template-columns: 1fr 1fr; }
 }
@@ -425,7 +424,6 @@ html.in-sim .live-grid span { font-size: .85rem; color: var(--muted); }
 
 .guided .branch-hint { display: none; }
 @media (max-width: 980px) { .view-tog { top: 6px; left: 6px; } }
-@media (max-width: 1400px) and (min-width: 981px) { .tt .k-dig { font-size: 15px; } .tt .k-sub { font-size: 8px; right: 7px; } }
 
 /* ---------- photos de l'équipage en tête de page ---------- */
 .ph { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: clamp(250px, 28vw, 320px); margin: 0 0 1.6rem; border-radius: 24px; background: #08070b; }
@@ -572,7 +570,7 @@ html:not(.in-sim) .ph h1 { font-size: clamp(3.8rem, 10vw, 7rem); }
 .lesson-dev::before { content: ""; position: absolute; z-index: -1; left: -20%; right: 0; top: -90px; height: 640px; pointer-events: none; background: radial-gradient(50% 46% at 50% 34%, rgb(237 160 80 / .34), rgb(150 70 30 / .14) 48%, transparent 74%); }
 #ldev { -webkit-box-reflect: below 6px linear-gradient(transparent 58%, rgb(0 0 0 / .3)); }
 .page.lesson-page { position: relative; z-index: 0; }
-@media (min-width: 1101px) { .lesson-dev #ldev { zoom: 1.18; margin-bottom: 120px; } .lesson-page { max-width: 1180px; } .lesson-grid { gap: 3rem; } }
+@media (min-width: 1101px) { .lesson-grid { grid-template-columns: minmax(0, 1fr) 450px; } .lesson-dev { width: 100%; } .lesson-dev #ldev { margin-bottom: 120px; } .lesson-page { max-width: 1180px; } .lesson-grid { gap: 3rem; } }
 @media (min-width: 901px) and (max-width: 1100px) { #ldev { margin-bottom: 110px; } }
 @media (max-width: 900px) { .lesson-dev::before { display: none; } #ldev { -webkit-box-reflect: unset; } .lesson-page::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 60px; height: 460px; background: radial-gradient(60% 50% at 50% 50%, rgb(237 160 80 / .3), transparent 75%); } }
 html:not(.in-sim) .step.card { background: none; padding: .4rem 0; }
@@ -594,7 +592,7 @@ html:not(.in-sim) :is(.page > h1, .page-head h1) { font: 400 clamp(3.2rem, 8vw, 
   /* leçon sur téléphone : l'appareil reste en haut, le bouton Suivant reste en bas, seule la consigne défile */
   html:has(.lesson-page) .tabbar { display: none; } html:has(.lesson-page) body { padding-bottom: 0; }
   .lesson-page { padding-top: .3rem; } .lesson-page > .back { margin: 0; }
-  #ldev { position: sticky; top: 58px; z-index: 4; padding: 6px 0 10px; margin: 0 calc(50% - 50vw); align-self: stretch; width: 100vw; max-width: none; box-sizing: border-box; display: flex; justify-content: center; background: linear-gradient(var(--noir) 88%, transparent); }
+  #ldev { --tw: 372px; position: sticky; top: 58px; z-index: 4; padding: 6px 0 10px; margin: 0 calc(50% - 50vw); align-self: stretch; width: 100vw; max-width: none; box-sizing: border-box; display: flex; justify-content: center; background: linear-gradient(var(--noir) 88%, transparent); }
   #pin.mission-pin { display: none; }
   .step [data-seg] { scroll-margin: 365px 0 110px; } .lesson-page[data-t="quiz"] .step [data-seg] { scroll-margin-top: 90px; }
   html:not(.in-sim) .step.card { padding-bottom: 1rem; }
@@ -602,11 +600,47 @@ html:not(.in-sim) :is(.page > h1, .page-head h1) { font: 400 clamp(3.2rem, 8vw, 
   .lesson-text > .nav .btn { flex: none; min-width: 56px; min-height: 56px; font-size: 1.3rem; } .lesson-text > .nav .btn > span { display: none; }
   .lesson-text > .nav #next { flex: 1; order: 3; font-size: 1.2rem; }
 }
-@media (max-width: 900px) and (max-height: 740px) { #ldev { zoom: .82; } .step [data-seg] { scroll-margin-top: 310px; } }
-@media (max-width: 900px) and (max-height: 480px) { #ldev { position: static; zoom: 1; } .step [data-seg] { scroll-margin-top: 80px; } }
-@media (max-width: 900px) { #ldev > :not(.stamp):not(.confetti) { flex: 0 1 372px; } html:not(.in-sim):has(.lesson-page) .topbar { background: var(--noir); } }
+@media (max-width: 900px) and (max-height: 740px) { #ldev { --tw: 305px; } .step [data-seg] { scroll-margin-top: 310px; } }
+@media (max-width: 900px) and (max-height: 480px) { #ldev { position: static; --tw: 372px; } .step [data-seg] { scroll-margin-top: 80px; } }
+@media (max-width: 900px) { #ldev > :not(.stamp):not(.confetti) { flex: 0 1 var(--tw); } html:not(.in-sim):has(.lesson-page) .topbar { background: var(--noir); } }
 html:not(.in-sim) .sheet, html:not(.in-sim) .sheet :is(h1, h2, h3, h4, b, td, th) { color: #14110d; }
 @media print { html, body { background: #fff !important; } }
 
 /* texte pas encore enregistré : pas de bouton « Écouter » sans effet */
 .vx-none [data-vx="replay"]{display:none}
+
+/* ---------- le boîtier : toutes ses mesures suivent sa propre largeur (--u = 1 % ), jamais celle de la fenêtre ---------- */
+html .tt { container-type: inline-size; --u: min(1cqw, var(--tw, 460px) / 100); --kw: calc(15.4 * var(--u)); --kh: calc(11.8 * var(--u)); --rw: calc(16.4 * var(--u)); }
+html .tt .tt-body { gap: calc(2.1 * var(--u)); padding: calc(3 * var(--u)) calc(2.6 * var(--u)) calc(2.6 * var(--u)); }
+html .tt .tt-pad { gap: calc(1.5 * var(--u)) calc(1.2 * var(--u)); }
+html .tt .tt-key { padding: calc(.9 * var(--u)) calc(1 * var(--u)) 0 calc(1.7 * var(--u)); }
+html .tt .tt-key.col-l { padding-left: calc(2.5 * var(--u)); border-radius: calc(5.6 * var(--u)) calc(1.8 * var(--u)) calc(1.8 * var(--u)) calc(5.6 * var(--u)); }
+html .tt .tt-key.col-r { border-radius: calc(1.8 * var(--u)) calc(5.6 * var(--u)) calc(5.6 * var(--u)) calc(1.8 * var(--u)); }
+html .tt .k-main { font-size: calc(3.5 * var(--u)); }
+html .tt .k-dig { font-size: calc(3.7 * var(--u)); left: calc(4.8 * var(--u)); bottom: calc(.5 * var(--u)); }
+html .tt .tt-key.col-r .k-dig { left: calc(3.8 * var(--u)); }
+html .tt .tt-key .k-sub { font-size: calc(2.2 * var(--u)); right: calc(1.9 * var(--u)); bottom: calc(1.2 * var(--u)); }
+html .tt .tt-key.red .k-main { font-size: calc(4.4 * var(--u)); }
+html .tt .tt-key.red .k-sub2 { font-size: calc(2.2 * var(--u)); }
+html .tt .tt-lcd { min-height: 0; }
+
+/* ---------- barre du haut : rien ne sort jamais de l'écran ---------- */
+html:not(.in-sim) .topbar { flex-wrap: nowrap; max-width: 100vw; box-sizing: border-box; }
+.topnav { min-width: 0; } .xp-chip { flex: none; }
+@media (max-width: 1500px) and (min-width: 761px) { html:not(.simple):not(.in-sim) .topnav a { padding-left: .5rem; padding-right: .5rem; } html:not(.simple) .topnav a .ic, html:not(.simple) .snd-btn { display: none; } }
+@media (max-width: 1300px) and (min-width: 761px) { html:not(.in-sim) .topbar { gap: .4rem; } .vx-top span, .snd-btn, .topbar .xp-chip { display: none; } }
+@media (max-width: 1150px) and (min-width: 761px) { .topnav a .ic { display: none; } html:not(.in-sim) .topnav a { padding-left: .55rem; padding-right: .55rem; } html:not(.simple) .brand > span:last-child { display: none; } }
+@media (max-width: 1000px) and (min-width: 761px) { html:not(.simple):not(.in-sim) .topnav a { font-size: 14px; padding-left: .35rem; padding-right: .35rem; } }
+@media (max-width: 420px) { .vx-top span, html:not(.simple) .brand > span:last-child { display: none; } }
+
+/* ---------- étapes d'une leçon : une barre à segments, le titre est juste dessous en grand ---------- */
+html:not(.in-sim) .steps { gap: 6px; margin: .5rem 0 1.2rem; }
+html:not(.in-sim) .steps li, html:not(.in-sim) .steps li.cur { flex: 1; font-size: 0; padding: 0; height: 26px; background-position: 0 9px; border-radius: 0; }
+html:not(.in-sim) .steps li button { height: 100%; font-size: 0; color: transparent; } .steps li.ok button::before { content: none; }
+@media (max-width: 760px) { .p-long { display: none; } }
+@media (min-width: 521px) and (max-width: 760px) { html.ts-3 .l-foot { flex-wrap: wrap; } }
+@media (max-width: 420px) { html:not(.simple) .snd-btn { display: none; } html:not(.simple) .tabbar a { min-width: 0; padding-left: 0; padding-right: 0; font-size: 12px; } html:not(.simple) .tabbar a .ic { padding: 3px 8px; } }
+@media (max-width: 760px) { .page td, .page th { overflow-wrap: anywhere; hyphens: auto; } }
+@media (max-width: 900px) { .lesson-text .eyebrow { display: none; } html:not(.in-sim) .steps { margin: 0 0 .2rem; } }
+@media (max-width: 900px) and (max-height: 740px) { html #ldev { --tw: 270px; } html:not(.in-sim) .step h2 { font-size: 2.1rem; margin-bottom: .4rem; } }
+.xp-lessons a > span { min-width: 0; overflow-wrap: anywhere; }
