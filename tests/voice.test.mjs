@@ -1,13 +1,22 @@
 // Voix : textes préparés pour l'oreille, choix de la voix, consignes de piste.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { speakable, htmlToText, chunks, pickVoice } from '../js/voice.js';
+import { speakable, htmlToText, chunks, pickVoice, pauseMs } from '../js/voice.js';
 import { cue, createCoach, caseDir } from '../js/guide.js';
 import { Run } from '../js/sim.js';
 import { SCENARIOS, getScenario } from '../js/scenarios.js';
 import { LESSONS } from '../js/lessons.js';
 
 const DT = 0.1;
+test('rythme des annonces et des leçons', () => {
+  const turn = { p: 'À droite.', seg: 0 };
+  for (const p of ['Dans 90 mètres.', 'Prochaine case dans 1,5 kilomètres.']) {
+    assert.equal(pauseMs({ p, seg: 0 }, turn), 0);
+  }
+  assert.equal(pauseMs(turn, undefined), 0);
+  assert.ok(pauseMs(turn, { ...turn, seg: 1 }) > pauseMs(turn, turn));
+  assert.ok(pauseMs(turn, turn, .85) > pauseMs(turn, turn, 1.2));
+});
 /** Conduit une mise en situation en obéissant seulement aux consignes affichées. */
 function follow(id, opts = {}) {
   const run = new Run(getScenario(id), { mode: opts.mode || 'solo', guided: opts.guided !== false });
