@@ -51,6 +51,9 @@ def words(s):
     s = re.sub(r'(\d+),(\d+)', dec, s)
     s = re.sub(r'\b1 (seconde|minute)', r'une \1', s)
     s = re.sub(r'\bcommencer\b', 'commencé', s, flags=re.I)  # sinon la voix peut dire « commensaire »
+    s = re.sub(r'\bT0(\d)(\d)\b', lambda m: 'T zéro ' + ('zéro ' + n(m[2]) if m[1] == '0' else n(m[1] + m[2])), s)  # télécommandes T008 et T010
+    s = re.sub(r'\bP([12])\b', r'P \1', s)
+    s = re.sub(r'\bAA\b', 'A A', s)
     s = re.sub(r'\brs ?(\d)', r'èr esse \1', s, flags=re.I)
     return re.sub(r'\d+', lambda m: n(m[0]), s)
 
