@@ -32,7 +32,7 @@ function wayBack(run) {
   const u = car.upcoming();
   const want = u.list.findIndex(b => u.node === goal ? b.edge === good : (() => { const e = run.map.edges[b.edge], o = e.a === u.node ? e.b : e.a; return (d.get(o) ?? 99) < (d.get(u.node) ?? 99); })());
   if (want >= 0 && want !== u.idx && u.dist < 220) { const side = want < u.idx ? 'gauche' : 'droite'; return { key: `steer-back${id}${side}`, kind: side === 'gauche' ? 'left' : 'right', title: `Flèche ${side}`, sub: `Pour retrouver la bonne piste, dans ${distTxt(u.dist)}`, say: `Dans ${distTxt(u.dist)}. Appuie sur la flèche ${side} pour retrouver la bonne piste.`, prio: 2 }; }
-  return { key: 'back' + id, kind: 'back', title: 'Reviens sur tes pas', sub: `Retour à la case ${c.n} dans ${distTxt(u.dist)}`, say: `C’est bien. Roule jusqu’à la case ${c.n}.`, prio: 2 };
+  return { key: 'back' + id, kind: 'back', title: 'Reviens sur tes pas', sub: car.v < 0.5 && car.target === 0 ? `Appuie sur Accélérer · case ${c.n} dans ${distTxt(u.dist)}` : `Retour à la case ${c.n} dans ${distTxt(u.dist)}`, say: `C’est bien. Roule jusqu’à la case ${c.n}.`, prio: 2 };
 }
 
 /** La consigne du moment : { key, kind, title, sub, say, prio }. key change quand il faut la redire. */
@@ -51,14 +51,18 @@ export function cue(run) {
   if (car.v * 3.6 > car.e.limit + 3) return { key: `slow${car.edge}`, kind: 'slow', title: `Ralentis : ${car.e.limit} km/h`, sub: 'Vitesse limitée ici', say: `Ralentis. La vitesse est limitée à ${car.e.limit} kilomètres-heure.`, prio: 2 };
   const pp = run.pendingPartial;
   // borne d'étalonnage : le geste demandé est celui de la case (lire le partiel AVANT de le remettre à zéro)
-  if (run.lastCase.kind === 'cal' && car.v < 0.5 && car.target === 0) return { key: 'halt' + run.lastCase.n, kind: 'device', title: `Case ${run.lastCase.n} : à l’arrêt`, sub: `${run.lastCase.text} Ensuite : Accélérer.`, say: `Case ${run.lastCase.n}, arrêt. ${run.lastCase.text} Quand c’est fait, appuie sur Accélérer.`, prio: 2 };
+  if (run.lastCase.kind === 'cal' && car.v < 0.5 && car.target === 0) return { key: 'halt' + run.lastCase.n, kind: 'device', title: `Case ${run.lastCase.n} : à l’arrêt`, sub: 'Fais les gestes écrits dans la case, puis Accélérer', say: `Case ${run.lastCase.n}, arrêt. ${run.lastCase.text} Quand c’est fait, appuie sur Accélérer.`, prio: 2 };
   if (pp && run.lastCase.kind !== 'cal' && dev.on && !run.clears.some(o => o >= pp.odo - 60)) return { key: 'reset' + pp.n, kind: 'reset', title: 'Partiel à zéro', sub: `Case ${pp.n} passée : CLR du bas`, say: `Case ${pp.n} passée. Remets le partiel à zéro : touche CLR du bas.`, prio: 2 };
   const nc = run.nextCase(), prog = run.progress();
   if (!nc || prog == null) return { key: 'roll', kind: 'straight', title: 'Continue', sub: '', say: '', prio: 0 };
   const rest = Math.max(0, nc.totalM - prog), end = nc.kind === 'arrivee' || nc.outEdge == null;
   const d = end ? { dir: 'flag', txt: 'arrivée' } : caseDir(run, nc);
   const where = [`case ${nc.n}`, repere(nc)].filter(Boolean);
-  if (run.pendingRecal && run.pendingRecal.why !== 'cal' && dev.on && car.v < 0.5 && car.target === 0 && Math.abs(dev.total - prog / 1000) > 0.03) {
+  const faux = run.pendingRecal && run.pendingRecal.why !== 'cal' && dev.on && Math.abs(dev.total - prog / 1000) > 0.03;
+  // le recalage se fait à l'arrêt : le demander une fois, loin d'une case ; celui qui repart sans recaler n'est plus arrêté
+  if (faux && !run.pendingRecal.vu && rest > 150 && !(car.v < 0.5 && car.target === 0)) return { key: 'recal-stop' + nc.n, kind: 'halt', title: 'Le total est faux', sub: 'Arrête-toi pour le recaler', say: 'Le total est faux. Arrête-toi.', prio: 2 };
+  if (faux && car.v < 0.5 && car.target === 0) {
+    run.pendingRecal.vu = true;
     const v = prog / 1000, dig = String(Math.round(v * 100)).padStart(5, '0').split('').join(' ');
     return { key: 'recal' + nc.n, kind: 'device', title: `Recale le total : ${km(v)}`, sub: `DIS SET, ${dig}, puis CLR du bas. Ensuite : Accélérer.`, say: 'Le total est faux. Recale-le avec la touche DIS SET. Tape le nombre affiché, puis appuie sur CLR du bas.', prio: 2 };
   }
