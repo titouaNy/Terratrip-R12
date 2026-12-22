@@ -94,7 +94,7 @@ export function regularityCall(run) {
 export function createCoach(run, say, opts) {
   const done = new Set();
   let current = '', since = 0, lastReg = -Infinity, lastSay = -Infinity, lastPrio = 0, quiet = -Infinity;
-  const speak = (txt, prio, now) => { if (!txt) return; lastSay = now; lastPrio = prio; say(txt); };
+  const speak = (txt, prio, now, urgent = false) => { if (!txt) return; lastSay = now; lastPrio = prio; say(txt, urgent); };
   return {
     /** À appeler plusieurs fois par seconde ; now en secondes réelles. Renvoie la consigne à afficher (ou null). */
     tick(now) {
@@ -106,14 +106,14 @@ export function createCoach(run, say, opts) {
       // une consigne n'est dite qu'une fois, et seulement si elle tient un instant (évite de bégayer)
       if (now < quiet && c.prio < 3) return c;
       if (!mute && !done.has(c.key) && now - since >= (c.prio >= 3 ? 0 : 0.3) && (c.prio >= 2 || now - lastSay > (lastPrio >= 2 ? 2.5 : 1) || c.key.endsWith('now'))) {
-        done.add(c.key); speak(c.say, c.prio, now);
+        done.add(c.key); speak(c.say, c.prio, now, c.prio >= 2 || c.key.endsWith('now'));
       } else if (c.prio <= 1 && now - lastReg > 40 && now - lastSay > 6) {
         const r = regularityCall(run); if (r) { lastReg = now; speak(r, 1, now); }
       }
       return c;
     },
     /** Redit la consigne en cours. */
-    again() { const c = cue(run); if (c.say) say(c.say); },
+    again() { const c = cue(run); if (c.say) say(c.say, true); },
     /** Laisse finir un message avant la prochaine consigne. */
     hold(now, secs) { quiet = now + secs; },
   };

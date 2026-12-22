@@ -1,45 +1,31 @@
-# Reprendre ou remplacer la voix
+# Voix de Copilote R12
 
-## Ce que Tristan veut
-Une voix féminine, naturelle et fluide, de coach calme et rassurante, qui tutoie. Pas de ton robotique.
-Les MP3 sont générés par IA avec [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), voix F4 en français. Le modèle reste sur la machine de génération. Le téléphone lit les MP3 hors connexion. La [licence du modèle](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE) encadre les usages des sorties. Les réglages signalent la synthèse vocale.
+La voix féminine d’origine tutoie le copilote et donne des consignes calmes. Elle a été créée par synthèse vocale avec [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base). Les fichiers `outils/modele.wav` et `outils/modele.txt` fournissent la voix de référence et sa transcription. Le téléphone lit les MP3 hors connexion. Le modèle reste sur la machine de génération.
 
-## Comment ça marche
-- `js/paroles.js` et `outils/phrases.mjs` donnent tout ce que l'app peut dire.
-- Chaque phrase est un fichier `voix/<nom>.mp3`. L'app ne parle jamais avec la voix de l'appareil, sauf si on la choisit dans les réglages.
-- `js/voix.js` liste les fichiers présents. Une phrase absente reste écrite à l'écran, sans erreur.
+La restauration reprend 383 MP3 d’origine du commit `5c3f1d0`. Les 427 autres ont été produits avec le même modèle et la même référence, en français, avec `faster-qwen3-tts==0.5.4`, `append_silence=False` et la graine 1. Une nouvelle synthèse peut varier légèrement.
 
-## Liste des phrases
-`node outils/phrases.mjs` écrit un JSON : `[["nom", "texte à dire"], …]` (810 phrases, environ 40 000 caractères).
-Le nom est calculé à partir du texte : si le texte change, le nom change aussi. Ne pas renommer les fichiers.
-Le texte sert de clé. Dans `outils/copilote.py`, la fonction `oral` prépare la prononciation et le dictionnaire `REPLIQUES` contient les reformulations orales. Si une consigne change, mettre à jour sa clé et sa formulation dans ce dictionnaire. Tester tout particulièrement les touches, les directions et les séries de chiffres.
+## Ajouter des phrases
 
-## Générer la voix actuelle
-Depuis la racine du dépôt avec Node et un environnement Python 3.12 isolé, installer les dépendances puis lancer la génération.
+1. Vérifier les textes dans `js/paroles.js` et les écrans concernés. La commande `node outils/phrases.mjs` liste les paires `[identifiant, texte]`. L’identifiant dépend du texte. Conserver les noms calculés.
+2. Installer Node, FFmpeg et les dépendances Python dans un environnement isolé. Laisser la variable `VOIX` non définie pour utiliser la référence d’origine.
+3. Depuis la racine du dépôt, lancer les commandes suivantes.
 
 ```sh
-python -m pip install supertonic==1.3.1 num2words==0.5.14 scipy numpy pyloudnorm==0.2.0 lameenc==1.9.0
-python outils/copilote.py
+python -m pip install qwen-tts faster-whisper num2words scipy
+python outils/voix.py
 python outils/voix.py index
 npm test
 ```
 
-Le premier lancement télécharge le modèle. La variable `MODELE_TTS` permet d’indiquer un dossier local. Sans arguments, le script complète les fichiers absents. Pour refaire un enregistrement existant, passer son identifiant, par exemple `python outils/copilote.py siz867`. Utiliser `DEST_VOIX` pour faire des essais dans un autre dossier. La graine par défaut est 42. On peut changer `GRAINE` pour essayer une autre prise.
+Le générateur CPU télécharge les modèles au premier lancement et complète les enregistrements manquants. Il compare plusieurs prises par transcription si nécessaire. Vérifier à l’oreille les nouvelles consignes, surtout les touches, les séries de chiffres et les directions. Le script alternatif `outils/copilote.py` produit une autre voix (Supertonic F4). Pour un essai, définir `DEST_VOIX` vers un dossier séparé avant de l’utiliser.
 
-Les introductions ont un débit plus posé. Les annonces de distance s’enchaînent avec la direction sans pause supplémentaire. Chaque prise est filtrée, les blancs trop longs sont raccourcis et le niveau est ajusté avant encodage. Écouter les prises modifiées avant publication. Les tests vérifient le catalogue et sa taille. Une transcription automatique peut confondre deux chiffres ou ignorer une répétition.
+## Préparer la publication
 
-## Format des fichiers
-MP3 mono, 32 kHz, 56 kbit/s, volume autour de -17 LUFS, presque pas de silence au début (0,04 s) et à la fin (0,14 s).
-Garder l'ensemble sous 20 Mo environ : tout est téléchargé sur le téléphone pour marcher hors connexion.
+- Garder la banque sous 20 Mo. Les MP3 mono à 32 kHz utilisent 56 kbit/s pour les originaux et 48 kbit/s pour les nouvelles prises. La cible de volume est de −17 LUFS.
+- La commande `python outils/voix.py index` nécessite seulement Python et Node. Elle régénère `js/voix.js` et supprime les MP3 qui ne figurent plus dans la liste des phrases.
+- Incrémenter `VOICE` et `VERSION` dans `sw.js` lors du remplacement des enregistrements, même si les noms restent identiques. Vérifier la mise à jour en ligne puis la lecture hors connexion.
+- Lancer `npm test` avant de fusionner la demande de modification sur `main`. GitHub Pages publie ensuite l’application.
 
-## Remplacer la voix
-1. Préparer les nouvelles prises dans un dossier séparé et vérifier leur contenu avant de les copier dans `voix/` sous les mêmes noms. Une seule voix pour toute l'app.
-2. `python3 outils/voix.py index` : met à jour `js/voix.js` et supprime les fichiers en trop (demande Python et Node, rien d'autre).
-3. Dans `sw.js`, incrémenter à la fois `VOICE` et `VERSION` pour que les téléphones récupèrent les nouveaux fichiers.
-4. `npm test` : un test liste les phrases qui manquent.
-5. Ouvrir une pull request. Une fusion sur `main` met l'app en ligne aussitôt.
+## Vérifier les transitions
 
-Ne jamais mettre de clé d'API dans le dépôt : il est publié. Utiliser une voix dont la licence permet cet usage.
-
-## Ancienne voix
-La commande `python outils/voix.py` sans l’argument `index` utilise par défaut la précédente voix Qwen3-TTS, créée avec `outils/modele.wav`. Pour conserver le même timbre dans toute l’application, utiliser `copilote.py` pour les nouveaux MP3.
+Pendant une annonce, passer rapidement plusieurs étapes. Le lecteur termine le morceau audible, ignore les étapes dépassées et lit la dernière étape choisie. Les démonstrations attendent la fin de chaque annonce. L’arrêt manuel, la mise en sourdine, la mise en arrière-plan et les consignes urgentes peuvent interrompre immédiatement la lecture. Les tests de transition sont dans `tests/playback.test.mjs`.

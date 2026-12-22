@@ -324,14 +324,14 @@ export function startSim(root, scn, opts, onEnd) {
     if (ev.pen) sndBad();
     // la voix annonce les contrôles et, en examen, les événements que tout le monde voit
     if (ev.code === 'cp' && guided) { coach.hold(performance.now() / 1000, 3.5); say(`Contrôle ${ev.cp}. ${gapTalk(ev.delta)}`, { keep: true }); }
-    else if (!guided && ['fuse', 'fuse_ok', 'herd', 'rs_wait', 'top', 'deadend'].includes(ev.code)) say(ev.msg, { keep: true });
+    else if (!guided && ['fuse', 'fuse_ok', 'herd', 'rs_wait', 'top', 'deadend'].includes(ev.code)) say(ev.msg, { keep: true, interrupt: true });
   });
 
   // mode simple : le roadbook déroule tout seul jusqu'à la prochaine case
   if (isSimple() && guided && !crew) { const roll = () => run.setRb(run.lastCase.n); roll(); run.on((ev) => { if (ev.code === 'case') roll(); }); }
 
   // ----- voix et consigne du moment -----
-  const coach = createCoach(run, (t) => say(t, { keep: true }), { guided, crew });
+  const coach = createCoach(run, (t, interrupt) => say(t, { keep: true, interrupt }), { guided, crew });
   const CUE = { left1: 'M15 21v-6L7 5M6 11V4h7', right1: 'M9 21v-6L17 5M18 11V4h-7', left: 'M17 21V12H6M10 7l-5 5 5 5', right: 'M7 21V12h11M14 7l5 5-5 5', straight: 'M12 21V4M6 10l6-6 6 6', uturn: 'M7 21V9a5 5 0 0 1 10 0v7M13 12l4 4 4-4', back: 'M12 3v17M6 14l6 6 6-6', go: 'M12 20V5M5 12l7-7 7 7', flag: 'M6 21V4h12l-3 4 3 4H6', reset: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 9v6', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2', stop: 'M8 3h8l5 5v8l-5 5H8l-5-5V8ZM8 12h8', slow: 'M12 4v16M5 13l7 7 7-7', fuse: 'M13 3 6 13h5l-1 8 7-10h-5Z', power: 'M12 3v9M7 6a8 8 0 1 0 10 0', device: 'M3 6h18v12H3ZM10 9h8v5h-8ZM6 10h1M6 14h1' };
   let cueH = '';
   const paintCue = () => {

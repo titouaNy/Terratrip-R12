@@ -74,11 +74,9 @@ export function pickVoice(list, name, online = true) {
 // ---------------------------------------------------------------- état
 let on = store.prefs().voice !== false;
 let speaking = false;
-let token = 0;
+let current = null, next = null; // un seul morceau en cours, une seule destination en attente
 let pending = null; // texte en attente du premier geste (les navigateurs refusent de parler avant)
 let last = '', lastOpts = {}; // dernier texte de la page, pour « Réécouter »
-let mark = null;    // suivi de lecture : appelé avec le numéro du morceau lu, puis -1 à la fin
-let keep = [];      // garde les phrases en cours : sinon Chrome peut les oublier et ne jamais signaler la fin
 const listeners = new Set();
 const emit = () => { if (typeof document !== 'undefined') document.documentElement.classList.toggle('speaking', speaking); listeners.forEach(fn => fn()); };
 export const onVoice = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -101,10 +99,21 @@ export const voiceRate = () => { const r = Number(store.prefs().voiceRate); retu
 export function setVoiceRate(r) { store.savePrefs(Object.assign(store.prefs(), { voiceRate: Number(r) })); emit(); }
 export function setVoiceName(n) { store.savePrefs(Object.assign(store.prefs(), { voiceName: n })); emit(); }
 
-const setSpeaking = (v) => { if (!v && mark) { const m = mark; mark = null; m(-1); } if (speaking === v) return; speaking = v; duck(v); emit(); };
+const setSpeaking = (v) => { if (speaking === v) return; speaking = v; duck(v); emit(); };
 
 // ---------------------------------------------------------------- phrases enregistrées
 const blobs = new Map();
+// Le lecteur peut rester ouvert pendant le remplacement de toute la banque hors ligne.
+if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const obsolete = Promise.allSettled([...blobs.values()]);
+    blobs.clear();
+    // Une URL en cours de chargement reste valide jusqu’à la fin de la lecture.
+    Promise.all([obsolete, current?.finished]).then(([urls]) => {
+      for (const url of urls) if (url.status === 'fulfilled') URL.revokeObjectURL(url.value);
+    });
+  });
+}
 /** Les MP3 comprennent déjà une respiration. Une distance et sa direction forment une seule annonce. */
 export function pauseMs(part, next, rate = 1) {
   if (!next) return 0;
@@ -112,76 +121,147 @@ export function pauseMs(part, next, rate = 1) {
   if (/^(?:Dans|Prochaine case dans) \d/.test(part.p)) return 0;
   return Math.round((/[?!]$/.test(part.p) ? 135 : 65) / rate);
 }
-const clip = (s) => { const id = clipId(s); if (!blobs.has(id)) blobs.set(id, fetch(`voix/${id}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch((e) => { blobs.delete(id); throw e; })); return blobs.get(id); };
-/** Joue les phrases à la suite ; une phrase introuvable est passée, le temps de la lire à l'écran. Renvoie -2 si le navigateur attend un geste. */
-async function playClips(parts, my) {
-  for (let i = 0; i < parts.length; i++) {
-    let url = null; try { if (hasClip(parts[i].p)) url = await clip(parts[i].p); } catch { /* hors connexion avant la fin de l'installation */ }
-    if (my !== token) return -1;
-    if (parts[i + 1] && hasClip(parts[i + 1].p)) clip(parts[i + 1].p).catch(() => {}); // prépare la suivante
-    if (mark && (i === 0 || parts[i].seg !== parts[i - 1].seg)) mark(parts[i].seg);
-    if (!url) { await new Promise(r => setTimeout(r, Math.min(5000, parts[i].p.length * 55))); if (my !== token) return -1; continue; }
-    player.src = url; player.playbackRate = voiceRate(); player.preservesPitch = true;
-    try { await player.play(); } catch (e) { if (my === token && e.name === 'NotAllowedError') return -2; if (my !== token) return -1; continue; }
-    await new Promise(r => { player.onended = r; player.onpause = () => { if (my !== token) r(); }; player.onerror = r; });
-    if (my !== token) return -1;
-    const gap = pauseMs(parts[i], parts[i + 1], player.playbackRate);
-    if (gap) await new Promise(r => setTimeout(r, gap));
-    if (my !== token) return -1;
+function clip(s) {
+  const id = clipId(s);
+  if (!blobs.has(id)) {
+    const request = fetch(`voix/${id}.mp3`).then(r => {
+      if (!r.ok) throw new Error(r.status);
+      return r.blob();
+    }).then(b => URL.createObjectURL(b)).catch(e => {
+      if (blobs.get(id) === request) blobs.delete(id);
+      throw e;
+    });
+    blobs.set(id, request);
   }
-  return -1;
+  return blobs.get(id);
 }
-
 const partsOf = (text) => (Array.isArray(text) ? text : [text]).flatMap((t, seg) => { const s = speakable(t), f = own() ? flow(s) : null; return (f && f.every(hasClip) ? f : chunks(s)).map(p => ({ p, seg })); });
 /** La voix enregistrée est utilisée, sauf si une voix de l'appareil a été choisie. */
 const own = () => !!player && !store.prefs().voiceName;
-const hush = () => { if (synth) synth.cancel(); if (player && !player.paused) player.pause(); };
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-function run(text, opts = {}) {
-  const my = ++token;
-  hush(); setSpeaking(false);
-  mark = opts.onSeg || null;
-  const parts = partsOf(text);
-  if (!parts.length) return;
-  const end = () => { if (my !== token) return; setSpeaking(false); if (opts.onEnd) opts.onEnd(); };
-  if (own() && !parts.some(x => hasClip(x.p))) { mark = null; return; } // pas encore enregistré : le texte reste à l'écran
-  if (own()) {
-    setSpeaking(true);
-    playClips(parts, my).then(k => { if (my !== token) return; if (k === -2) { pending = [text, opts]; setSpeaking(false); } else end(); });
-  } else synthesize(parts, my, end, text, opts);
+// Installer les écouteurs avant play(), y compris pour les MP3 très courts.
+function playFile(job, url) {
+  return new Promise((resolve, reject) => {
+    const done = error => {
+      if (job.release !== done) return;
+      job.release = player.onended = player.onerror = null;
+      if (error) reject(error); else resolve();
+    };
+    job.release = done;
+    player.onended = player.onerror = () => done();
+    player.src = url;
+    player.playbackRate = voiceRate();
+    player.preservesPitch = true;
+    player.play().catch(done);
+  });
 }
 
-function synthesize(parts, my, end, text, opts) {
-  if (!synth || noFrench()) return end();
-  const net = typeof navigator === 'undefined' || navigator.onLine !== false;
-  const voice = pickVoice(synth.getVoices(), store.prefs().voiceName, net);
-  keep = parts.map(({ p, seg }, i) => {
-    const u = new SpeechSynthesisUtterance(p);
-    u.onstart = () => { if (my === token && mark && (i === 0 || parts[i - 1].seg !== seg)) mark(seg); };
-    u.lang = voice ? voice.lang : 'fr-FR'; if (voice) u.voice = voice;
+// Soumettre une seule phrase à la fois pour ne pas avoir à annuler la synthèse en pleine phrase.
+function speakPart(job, part, voice) {
+  return new Promise((resolve, reject) => {
+    const u = new SpeechSynthesisUtterance(part.p);
+    job.utterance = u; // Chrome peut perdre une phrase sans référence active.
+    u.lang = voice?.lang || 'fr-FR';
+    if (voice) u.voice = voice;
     u.rate = voiceRate();
-    if (i === parts.length - 1) u.onend = end;
-    u.onerror = (e) => { if (my !== token || e.error === 'interrupted' || e.error === 'canceled') return; if (e.error === 'not-allowed') pending = [text, opts]; synth.cancel(); setSpeaking(false); };
-    return u;
+    job.release = u.onend = resolve;
+    u.onerror = e => reject(e);
+    synth.speak(u);
   });
+}
+
+async function read(job) {
+  const { text, opts } = job, parts = partsOf(text), recorded = own();
+  if (!parts.length || (recorded && !parts.some(({ p }) => hasClip(p)))) return false;
+  const voice = recorded ? null : pickVoice(frenchVoices(), store.prefs().voiceName, typeof navigator === 'undefined' || navigator.onLine !== false);
+  if (!recorded && !voice) return true;
+  if (!recorded) await wait(60); // délai après cancel() sur certains navigateurs
+  for (let i = 0; i < parts.length && job === current && !job.obsolete; i++) {
+    const part = parts[i], after = parts[i + 1];
+    let url;
+    if (recorded) {
+      if (hasClip(part.p)) url = await clip(part.p).catch(() => null);
+      if (job !== current || job.obsolete) return false;
+      if (after && hasClip(after.p)) clip(after.p).catch(() => {});
+    }
+    if (!i || part.seg !== parts[i - 1].seg) opts.onSeg?.(part.seg);
+    if (recorded && !url) {
+      await wait(Math.min(5000, part.p.length * 55));
+      continue;
+    }
+    try {
+      if (recorded) await playFile(job, url);
+      else await speakPart(job, part, voice);
+    } catch (e) {
+      if (e.name === 'NotAllowedError' || e.error === 'not-allowed') {
+        if (job === current && !job.obsolete) pending = [text, opts];
+        return false;
+      }
+      if (!recorded) return false;
+    } finally { job.release = job.utterance = null; }
+    if (job !== current || job.obsolete) return false;
+    const gap = recorded && pauseMs(part, after, player.playbackRate);
+    if (gap) await wait(gap);
+  }
+  return !job.obsolete;
+}
+
+function start(job) {
+  current = job;
   setSpeaking(true);
-  // court délai : sur certains navigateurs, parler juste après cancel() ne donne aucun son
-  setTimeout(() => { if (my === token) keep.forEach(u => synth.speak(u)); }, 60);
+  read(job).catch(() => false).then(completed => {
+    if (current !== job) return;
+    current = null;
+    job.resolve(completed);
+    if (!job.obsolete) job.opts.onSeg?.(-1);
+    if (next) {
+      const waiting = next; next = null;
+      start(waiting);
+    } else setSpeaking(false);
+    if (completed && !job.obsolete) job.opts.onEnd?.();
+  });
+}
+
+/** Détache l’ancienne page immédiatement. Le son déjà lancé peut aller à son terme. */
+function retire(interrupt) {
+  pending = null;
+  if (next) { next.resolve(false); next = null; }
+  const job = current;
+  if (!job) return;
+  if (!job.obsolete) job.opts.onSeg?.(-1);
+  job.obsolete = true;
+  if (!interrupt && job.release) return;
+  current = null;
+  job.release?.();
+  if (job.utterance) synth.cancel();
+  if (player && !player.paused) player.pause();
+  job.resolve(false);
+  setSpeaking(false);
+}
+
+function run(text, opts) {
+  retire(opts.interrupt);
+  const job = { text, opts };
+  job.finished = new Promise(resolve => { job.resolve = resolve; });
+  if (current) next = job;
+  else start(job);
+  return job.finished;
 }
 const activated = () => { const a = typeof navigator !== 'undefined' && navigator.userActivation; return a ? a.hasBeenActive : true; };
 
-/** Dit un texte (ou une liste de morceaux) tout de suite, à la place de ce qui était en cours. opts.onSeg(k) : morceau en train d'être lu, -1 à la fin. opts.onEnd : lecture allée au bout. opts.keep : ne change pas « Réécouter ». opts.force : même voix coupée. opts.quiet : prépare « Écouter » sans parler. */
+/** Termine le morceau en cours puis lit la demande la plus récente. La promesse permet aux démonstrations d'attendre la voix. */
 export function say(text, opts = {}) {
   if (!text) return;
   if (!opts.keep) { last = text; lastOpts = { onSeg: opts.onSeg }; if (typeof document !== 'undefined') document.documentElement.classList.toggle('vx-none', own() && !partsOf(text).some(x => hasClip(x.p))); }
   if (opts.quiet || !voiceSupported() || (!isVoiceOn() && !opts.force)) return;
   if (!activated()) { pending = [text, opts]; return; }
-  pending = null; run(text, opts);
+  return run(text, opts);
 }
-/** Arrête la voix (changement de page, pause). */
-export function stopVoice() { token++; pending = null; hush(); setSpeaking(false); }
-/** Nouvelle page : silence, et plus rien à réécouter. */
-export function resetVoice() { stopVoice(); last = ''; lastOpts = {}; }
+/** Pause, arrêt volontaire, son coupé ou application en arrière-plan. */
+export function stopVoice() { retire(true); }
+/** Une navigation ne coupe pas le morceau audible et oublie le reste de la page. */
+export function resetVoice() { retire(false); last = ''; lastOpts = {}; }
 /** Bouton « Écouter » : relit la page, ou arrête si la voix parle. */
 export function replay() { if (speaking) return stopVoice(); if (last) say(last, { force: true, ...lastOpts }); }
 
