@@ -10,7 +10,7 @@ import { deviceConfig } from './profiles.js';
 import { store } from './storage.js';
 import { say as speak, htmlToText, listenButton } from './voice.js';
 import { hintTalk, quizTalk, doneTalk } from './paroles.js';
-import { award, PTS, lessonXp, xpState } from './xp.js';
+import { award, flushLevelUp, PTS, lessonXp, xpState } from './xp.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const has = (ev, type, f = () => true) => ev.some(e => e.type === type && f(e));
@@ -188,7 +188,7 @@ export const LESSONS = [
     id: 'moyenne', cat: 'Appareil', title: 'Vitesse et moyenne (TSD 3 et 4)', dur: '5 min',
     steps: [
       { t: 'info', title: 'Les écrans TSD', html: `${lead(`${N('TSD')} ouvre les écrans de régularité. <b>Maintiens-la 3 s</b> pour passer au suivant.`)}${cycle(['<b>TSD 1</b> chrono + partiel', '<b>TSD 2</b> heure + partiel', '<b>TSD 3</b> total + vitesse', '<b>TSD 4</b> moyenne + partiel'])}${retiens(`La moyenne repart de zéro avec ${N('FRZ')}, ou quand tu remets le chrono à zéro.`)}${more('<p>Le 303 PLUS n’a pas d’afficheur de vitesse cible (AVS) : l’avance et le retard se calculent avec le chrono et la distance (leçon « Temps idéal, avance et retard »).</p>')}` },
-      { t: 'task', title: 'À toi : moyenne remise à zéro', html: `<p>Affiche <b>TSD 4</b>, remets la moyenne à zéro avec ${N('FRZ')}, relance l’affichage avec ${N('FRZ')}, puis roule.</p>`, setup: (d, b) => { d.mode = 'DIS'; d.tsd = 1; b.stopAt = null; }, check: (c) => c.dev.screenId() === 'TSD4' && has(c.ev, 'frz_on', e => e.screen === 'TSD4') && !c.dev.frz && c.bench.rolling, expect: 'MOYENNE qui remonte depuis 0 vers ta vitesse de banc.', hint: 'TSD, puis TSD maintenu 3 s trois fois (TSD 2, 3, 4).' },
+      { t: 'task', title: 'À toi : moyenne remise à zéro', html: `<p>Affiche <kbd>TSD 4</kbd>, remets la moyenne à zéro avec ${N('FRZ')}, relance l’affichage avec ${N('FRZ')}, puis roule.</p>`, setup: (d, b) => { d.mode = 'DIS'; d.tsd = 1; b.stopAt = null; }, check: (c) => c.dev.screenId() === 'TSD4' && has(c.ev, 'frz_on', e => e.screen === 'TSD4') && !c.dev.frz && c.bench.rolling, expect: 'MOYENNE qui remonte depuis 0 vers ta vitesse de banc.', hint: 'TSD, puis TSD maintenu 3 s trois fois (TSD 2, 3, 4).' },
       { t: 'quiz', title: 'Moyenne remise à zéro', q: 'Qu’est-ce qui remet la moyenne (TSD 4) à zéro ?', choices: [
         { t: 'FRZ, ou la remise à zéro du chrono', ok: true, why: 'C’est ce que dit le mode d’emploi (section TSD). Pense au FRZ suivant pour relancer l’affichage des distances.' },
         { t: 'Le CLR du bas', why: 'Il remet le partiel à zéro, pas la moyenne.' },
@@ -273,6 +273,58 @@ const GESTES = {
   'À toi : tout est à zéro': { g: 'reset-recal', brief: 'Tout est à zéro. Case 14 confirmée à 12,40 km, il est 10:52 : recale le total et l’heure.', clue: 'Deux touches SET : une pour la distance, une pour l’heure.', show: [K('DISSET', 'DIS SET.'), ...D('01240', 'On tape 0 1 2 4 0.'), K('ENTER', 'Total recalé.'), K('TIMESET', 'TIME SET.'), ...D('1052', 'On tape 1 0 5 2.'), K('ENTER', 'Heure réglée.')] },
 };
 for (const L of LESSONS) for (const s of L.steps) { if (s.t === 'task' && GESTES[s.title]) Object.assign(s, GESTES[s.title]); }
+
+// Mauvais résultat : dire ce qui manque (texte écrit, pas enregistré). miss(e, c) : message, ou rien si tout va bien.
+const km = (v) => v.toFixed(2).replace('.', ',') + ' km';
+const wrongTotal = (goal) => (e) => e.type === 'disset' && !near(e.value, goal, 0.0005) ? `Tu as réglé le total sur ${km(e.value)} : il faut ${km(goal)}. Appuie sur DIS SET et retape les 5 chiffres.` : '';
+const hhmm = (t) => `${String(Math.floor(t / 3600)).padStart(2, '0')}:${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}`;
+const wrongTime = (goal) => (e) => e.type === 'time_set' && hhmm(e.tod) !== goal ? `Tu as réglé ${hhmm(e.tod)} : il faut ${goal}. Appuie sur TIME SET et retape les 4 chiffres.` : '';
+const wrongCal = (goal, tol = 0) => (e) => {
+  if (e.type !== 'cal_set') return '';
+  if (e.idx !== 1) return `Tu as changé C${e.idx + 1} : ici, c’est C2. Appuie sur CAL jusqu’à voir C2, puis sur CAL SET dans les 3 secondes.`;
+  return Math.abs(e.value - goal) > tol ? `Tu as tapé ${String(e.value).padStart(4, '0')} : il faut ${String(goal).padStart(4, '0')}. Appuie sur CAL, puis CAL SET, et retape le numéro.` : '';
+};
+const MISS = {
+  'cal-0100': wrongCal(100), 'cal-saisie': wrongCal(2310, 3), 'cal-2273': wrongCal(2273),
+  disset: wrongTotal(3.52), 'total-efface': wrongTotal(7.85), timeset: wrongTime('09:41'),
+  'reset-recal': (e) => wrongTotal(12.40)(e) || wrongTime('10:52')(e),
+  gel: (e, c) => {
+    if (e.type !== 'frz_off') return '';
+    const on = c.ev.filter(x => x.type === 'frz_on').pop(), m = on ? Math.round((e.total - on.total) * 1000) : 0;
+    return m >= 290 ? '' : `Relancé trop tôt : la voiture a roulé ${m} m depuis le gel, il en faut 300.${c.bench.rolling ? '' : ' Appuie sur Rouler.'} Gèle à nouveau avec FRZ, attends, puis relance.`;
+  },
+  moyenne: (e) => e.type === 'frz_on' && e.screen !== 'TSD4' ? 'Tu n’es pas sur l’écran TSD 4. Relance avec FRZ, puis maintiens TSD 3 secondes pour passer à l’écran suivant, jusqu’à TSD 4.' : '',
+  top: (e, c) => {
+    if (e.type !== 'clear_inter' || !c.dev.sw.running) return '';
+    const st = c.ev.filter(x => x.type === 'sw_start').pop();
+    return st && e.simT - st.simT > 5 ? 'Plus de 5 secondes après le départ du chrono. Remets-le à zéro (CLR du haut maintenu 3 secondes), puis refais les deux gestes à la suite.' : '';
+  },
+};
+for (const L of LESSONS) for (const s of L.steps) if (MISS[s.g]) s.miss = MISS[s.g];
+
+// Effets qui demandent un appui long : un appui court n'y mène pas, et inversement.
+const LONG_FX = new Set(['clear_total', 'sw_reset', 'reset_all', 'test_on']);
+/** Suit les touches attendues par l'exercice (celles de « Montre-moi ») : un bon appui, au bon moment, n'est pas une erreur. */
+export function keyTrack(show = []) {
+  const seq = []; let roll = false;
+  for (const x of show) { if (x.roll === 'done') roll = true; if (x.k) { seq.push({ k: x.k, long: !!x.hold, roll }); roll = false; } }
+  let at = 0, good = null, early = false;
+  return {
+    /** À chaque événement de l'appareil ; renvoie vrai si l'effet vient du bon appui. */
+    expected(e, bench) {
+      const k = e.type === 'key' ? e.key : e.type === 'power_off' || e.type === 'power_on' ? 'SWITCH' : null;
+      if (k) {
+        const n = seq[at] && seq[at].k === k ? at : seq[0] && seq[0].k === k ? 0 : -1;
+        early = n >= 0 && seq[n].roll && !bench.done;
+        good = n >= 0 && !early ? seq[n] : null;
+        if (good) at = n + 1;
+      }
+      return !!good && e.type !== 'noop' && good.long === LONG_FX.has(e.type);
+    },
+    /** Vrai si la bonne touche a été appuyée avant la fin du roulage. */
+    early: () => early,
+  };
+}
 
 /** Ce qu'il faut retravailler après une erreur de parcours : geste suivi (g) et étape de leçon. */
 export const REMEDY = {
@@ -403,7 +455,7 @@ export function runLesson(root, id, go, opts = {}) {
   const setup = store.setup();
   const cfg = deviceConfig(setup);
   const lessonNA = !practice && L.need ? L.need(cfg) : null;
-  const dev = new Terratrip({ caps: cfg.caps, acc: Object.assign({}, cfg.acc, { probe1: 'roue' }), cal: [2196, 2196] });
+  const dev = new Terratrip({ caps: cfg.caps, acc: Object.assign({}, cfg.acc, { probe1: 'roue', probe2: 'none' }), cal: [2196, 2196] });
   dev.clockOffset = 10 * 3600;
   const bench = { speed: 40, rolling: false, dist: 0, ppk: 2196, stopAt: null, done: false };
   let ev = [];
@@ -421,7 +473,7 @@ export function runLesson(root, id, go, opts = {}) {
   const shortT = (s) => s.title.replace(/^À toi : (.)/, (_, c) => c.toUpperCase());
   dev.onEvent(e => { ev.push(e); tick(e); explain(e); });
 
-  root.innerHTML = `<section class="page lesson-page${practice ? ' practice' : ''}" data-lieu="${esc(L.cat)}">
+  root.innerHTML = `<section class="page lesson-page${practice ? ' practice' : ''}" data-lieu="${esc(L.cat)}" data-lecon="${esc(L.id)}">
     <a class="back" href="${practice ? '#/' : '#/lecons'}">← ${practice ? 'Accueil' : 'Leçons'}</a>
     <div class="lesson-grid">
       <div class="lesson-text">
@@ -437,28 +489,33 @@ export function runLesson(root, id, go, opts = {}) {
         <div class="mission-pin" id="pin" hidden></div>
         <div id="ldev"></div>
         <div class="bench card"><h3>Banc de roulage</h3>
-          <div class="row"><button class="btn" id="roll">▶ Rouler</button><label>Vitesse <input type="range" id="spd" min="10" max="90" step="5" value="40"> <b id="spdv">40</b> km/h</label></div>
-          <p class="small" id="bInfo"></p>
+          <div class="row"><button class="btn" id="roll">▶ Rouler</button><label>Vitesse <input type="range" id="spd" min="10" max="90" step="5" value="40"> <b id="spdv">40</b> km/h</label><span id="bKm"></span></div>
+          <p class="b-mem" id="bMem"></p><p class="small" id="bInfo"></p>
         </div>
         <div class="internal card"${practice ? ' hidden' : ''}><h3>Mémoire interne <small>(ce que l’appareil compte vraiment)</small></h3><div id="mem"></div></div>
       </div>
     </div></section>`;
   const $ = (q) => root.querySelector(q);
-  const ui = mountDevice($('#ldev'), () => dev);
+  const ui = mountDevice($('#ldev'), () => dev, { locked: () => playing || showing });
   const fb = $('#fb');
 
   function explain(e) {
     const s = L.steps[i];
     if (!s || s.t !== 'task' || stepDone || playing || showing || preparing) return;
+    const good = track.expected(e, bench), missed = s.miss ? s.miss(e, { dev, bench, ev }) : '';
     let msg = '';
-    if (e.type === 'noop') msg = NOOP[e.why] || '';
+    if (missed) msg = missed;
+    else if (good) { if (e.type !== 'key') fb.hidden = true; return; }
+    else if (s.miss && ['cal_set', 'calsel'].includes(e.type)) return; // bon réglage, atteint par un autre chemin
+    else if (e.type === 'noop') msg = NOOP[e.why] || '';
     else if (EFFECTS[e.type] && !['screen', 'menu_open', 'nudge', 'frz_off', 'disset', 'power_on'].includes(e.type)) msg = EFFECTS[e.type];
     if (!msg) return;
     errors++;
     if (practice) return; // en séance, pas d'explication en direct
-    if (msg !== lastFeedback || errors === 3) {
+    const stuck = track.early() && !bench.armOnDir; // la base est faussée : il faut la refaire
+    if (msg !== lastFeedback || fb.hidden || errors === 3) {
       lastFeedback = msg; fb.hidden = false; fb.className = 'feedback';
-      fb.innerHTML = `<b>Ce que ton appui a fait :</b> ${esc(msg)}` + (errors >= 3 && !helped.has(i)
+      fb.innerHTML = `<b>${missed ? 'Presque :' : 'Ce que ton appui a fait :'}</b> ${esc(msg)}${stuck ? ' <button class="linkish" data-redo>Recommencer l’étape</button>' : ''}` + (errors >= 3 && !helped.has(i)
         ? `<p class="help-nudge">${icon('sparkle')} Plusieurs essais sans succès : prends une <button class="linkish" data-hint="1">piste</button>, ou regarde <button class="linkish" data-hint="3">« Montre-moi »</button>. Tu peux aussi <button class="linkish" data-redo>recommencer l’étape</button>.</p>` : '');
       speak(msg, { keep: true });
       fb.querySelectorAll('[data-hint]').forEach(b => b.onclick = () => openHint(Number(b.dataset.hint)));
@@ -467,13 +524,15 @@ export function runLesson(root, id, go, opts = {}) {
   }
 
   // les touches écrites dans la consigne se cochent dans l'ordre ; la prochaine est entourée sur l'appareil
-  let cited = [], citedAt = 0;
+  let cited = [], citedAt = 0, track = keyTrack();
   const paintCited = () => {
     cited.forEach((c, k) => { c.el.classList.toggle('fait', k < citedAt); c.el.classList.toggle('apres', k > citedAt); });
     lightKeys(cited[citedAt] && !stepDone ? [cited[citedAt].key] : []);
   };
   function tick(e) {
-    if (e.type !== 'key' || preparing || stepDone || !cited[citedAt] || cited[citedAt].key !== e.key) return;
+    const c = cited[citedAt];
+    if (preparing || stepDone || !c) return;
+    if (c.screen ? e.type !== 'screen' || e.screen !== c.screen : e.type !== 'key' || c.key !== e.key) return;
     citedAt++; paintCited();
   }
 
@@ -551,7 +610,7 @@ export function runLesson(root, id, go, opts = {}) {
       h += `${sg.html}<div class="choices">${s.choices.map((c, k) => `<button class="choice" data-k="${k}" data-seg="${k + 1}"><i>${k + 1}</i><span>${esc(c.t)}</span></button>`).join('')}</div><p class="why" id="why"></p>`;
     } else if (s.t === 'drill') { h += sg.html + '<div id="drill"></div>'; }
     $('#step').innerHTML = h;
-    cited = isTask && !practice ? [...$('#step').querySelectorAll('.mission kbd')].map(el => ({ el, key: keysIn(el.textContent)[0] })).filter(c => c.key) : []; citedAt = 0; paintCited();
+    cited = isTask && !practice ? [...$('#step').querySelectorAll('.mission kbd')].map(el => ({ el, key: keysIn(el.textContent)[0], screen: (/^TSD \d$/.exec(el.textContent) || [''])[0].replace(' ', '') })).filter(c => c.key) : []; citedAt = 0; paintCited(); track = keyTrack(s.show);
     const pin = $('#pin');
     pin.hidden = !isTask;
     if (isTask) { pin.className = 'mission-pin'; pin.innerHTML = `${icon('target')}<span><small>${practice ? `Geste ${i + 1}/${L.steps.length}` : `Ta mission · étape ${i + 1}/${L.steps.length}`}</small>${esc(s.brief || shortT(s))}</span>`; }
@@ -605,7 +664,7 @@ export function runLesson(root, id, go, opts = {}) {
     $('#prev').disabled = i === 0 && k === 0;
   };
   const allBeats = () => { beats = 0; beat = -1; $('#step').classList.remove('beats'); lightKeys([]); markDone(); };
-  const goStep = (k) => { if (k < 0 || k >= L.steps.length) return; i = k; showStep(); };
+  const goStep = (k) => { if (k < 0 || k >= L.steps.length) return; i = k; window.scrollTo({ top: 0, behavior: 'instant' }); showStep(); }; // chaque étape commence en haut : sinon la question ou le bouton Rouler restent cachés
 
   // Rejoue une séquence de touches sur l'appareil. Annulée dès qu'on change d'étape.
   const runSeq = async (seq, say) => {
@@ -627,7 +686,9 @@ export function runLesson(root, id, go, opts = {}) {
         if (st.k === 'SWITCH') { ui.flash('SWITCH'); dev.toggleSwitch(); }
         else if (st.k) { ui.flash(st.k); dev.keyDown(st.k, performance.now()); await wait(st.hold || 220); if (!live()) return false; dev.keyUp(st.k, performance.now()); }
         // Le délai règle le geste. La piste audio peut durer plus longtemps, surtout en lecture lente.
-        await Promise.all([wait(st.wait || (st.say ? 1400 : 450)), narration]);
+        // CAL ne reste affiché que 3 s : on le garde tant que la voix parle, sinon la démonstration règle l'autre numéro.
+        const nx = seq[seq.indexOf(st) + 1], keep = nx && (nx.k === 'CAL' || nx.k === 'CALSET') ? setInterval(() => { if (live() && dev.calShow) dev.calShow.last = performance.now(); }, 200) : 0;
+        try { await Promise.all([wait(st.wait || (st.say ? 1400 : 450)), narration && Promise.race([narration, wait(20000)])]); } finally { clearInterval(keep); }
       }
       return live();
     } finally { if (my === token) playing = false; }
@@ -651,11 +712,10 @@ export function runLesson(root, id, go, opts = {}) {
     const say = $('#say');
     const ok = await runSeq(s.show, say);
     if (!ok) return;
-    const narration = speak('À toi maintenant. L’étape repart de zéro.', { keep: true });
-    say.textContent = 'À toi maintenant : l’étape repart de zéro.';
-    const my = token;
-    await Promise.all([wait(1600), narration]);
-    if (alive && token === my && L.steps[i] === s && !stepDone) { const keep = $('#say') && $('#say').textContent; showStep(true); helped.add(i); openHint(2, true); if ($('#say')) $('#say').textContent = keep; }
+    // L'étape repart avant l'annonce : un appui fait dès « À toi » compte.
+    showStep(true); helped.add(i); openHint(2, true);
+    $('#say').textContent = 'À toi maintenant : l’étape repart de zéro.';
+    speak('À toi maintenant. L’étape repart de zéro.', { keep: true });
   };
 
   // séance : « Je ne sais pas » compte comme un échec et montre la solution
@@ -686,7 +746,10 @@ export function runLesson(root, id, go, opts = {}) {
       box.innerHTML = `<div class="drill-q"><p>Moyenne imposée <b>${q.avg} km/h</b>. Distance depuis le TOP : <b>${q.d.toFixed(2).replace('.', ',')} km</b>. Chrono : <b>${fmtHMS(q.chrono).slice(3)}</b> (min:s).</p>
         <div class="row"><input type="number" id="dv" min="0" inputmode="numeric" placeholder="s"> s <label><input type="radio" name="ds" value="1" checked> retard</label><label><input type="radio" name="ds" value="-1"> avance</label><button class="btn primary" id="dok">Vérifier</button></div><p id="dres"></p><p class="small">Série : ${streak}/${s.count}</p></div>`;
       const ok_ = box.querySelector('#dok');
+      const dv = box.querySelector('#dv');
+      dv.onkeydown = (e) => { if (e.key === 'Enter' && !ok_.disabled) { e.preventDefault(); ok_.click(); } };
       ok_.onclick = () => {
+        if (dv.value.trim() === '') { box.querySelector('#dres').textContent = 'Tape ton écart en secondes, puis Vérifier.'; dv.focus(); return; }
         ok_.disabled = true; // un seul contrôle par question
         const g = Number(box.querySelector('#dv').value) * Number(box.querySelector('[name="ds"]:checked').value);
         const ok = Math.abs(g - q.delta) <= 2;
@@ -694,7 +757,8 @@ export function runLesson(root, id, go, opts = {}) {
         const ideal = q.d / q.avg * 3600;
         box.querySelector('#dres').innerHTML = `${ok ? '✓' : '✗'} Idéal = ${q.d.toFixed(2).replace('.', ',')} ÷ ${q.avg} × 3600 = ${Math.round(ideal)} s (${fmtHMS(ideal).slice(3)}). Écart = ${q.chrono} − ${Math.round(ideal)} = ${Math.round(q.delta)} s → <b>${q.delta > 0 ? `${Math.round(q.delta)} s de retard` : `${Math.round(-q.delta)} s d’avance`}</b>.`;
         if (streak >= s.count) { markDone(); box.querySelector('#dres').innerHTML += '<br><b>Série réussie !</b>'; if (!practice) award(`step:${stepKey()}`, PTS.drill, 'Série de calcul réussie'); }
-        else setTimeout(ask, ok ? 2600 : 5200);
+        else if (ok) setTimeout(ask, 2600);
+        else { box.querySelector('#dres').insertAdjacentHTML('beforeend', '<br><button type="button" class="btn" id="dnext">Question suivante</button>'); box.querySelector('#dnext').onclick = ask; } // le temps de lire la correction
       };
     };
     ask();
@@ -745,7 +809,7 @@ export function runLesson(root, id, go, opts = {}) {
     fb.hidden = true;
     $('.lesson-text .nav').hidden = true;
     $('#step').classList.add('done-screen'); $('#step').classList.remove('beats'); $('.lesson-page').dataset.t = 'done';
-    const last = i; i = -1; paintSteps();
+    const last = i; i = -1; paintSteps(); flushLevelUp();
     if (practice) {
       const ok = L.steps.filter((_, k) => results[k] === 'ok').length;
       $('#step').innerHTML = `<div class="done-badge">${icon('check')}</div><h2>Séance terminée : ${ok}/${L.steps.length} sans aide</h2>
@@ -779,10 +843,10 @@ export function runLesson(root, id, go, opts = {}) {
     confetti($('#step'));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  $('#roll').onclick = () => { bench.rolling = !bench.rolling; if (bench.rolling && bench.done) { bench.done = false; } };
+  $('#roll').onclick = () => { if (playing || showing) return; bench.rolling = !bench.rolling; if (bench.rolling && bench.done) { bench.done = false; } };
   $('#spd').oninput = () => { bench.speed = Number($('#spd').value); $('#spdv').textContent = bench.speed; };
 
-  const keyH = (e, down) => { if (/INPUT/.test(e.target.tagName) && e.target.type !== 'range') return; if (ui.keyboard(e, down)) e.preventDefault(); };
+  const keyH = (e, down) => { if (/INPUT/.test(e.target.tagName) && e.target.type !== 'range') return; if (document.querySelector('.xp-levelup')) return; if (ui.keyboard(e, down)) e.preventDefault(); };
   const kd = (e) => keyH(e, true), ku = (e) => keyH(e, false);
   window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
 
@@ -799,6 +863,9 @@ export function runLesson(root, id, go, opts = {}) {
     if (slowT > 0.15) {
       slowT = 0;
       $('#roll').textContent = bench.rolling ? '■ Arrêter' : '▶ Rouler';
+      if (citedAt && cited[0].key === 'CAL' && !stepDone && !playing && !dev.calShow && !dev.entry) { citedAt = 0; paintCited(); } // CAL a disparu de l'écran : on reprend au début
+      $('#bKm').textContent = `${bench.dist.toFixed(2).replace('.', ',')} km${bench.done && bench.stopAt != null ? ', arrivé' : ''}`;
+      if (L.id === 'gel') $('#bMem').textContent = `Mémoire interne : ${fmtDist(dev.total).replace('.', ',')} / ${fmtDist(dev.inter).replace('.', ',')}`;
       $('#bInfo').textContent = `Distance réelle sur le banc : ${bench.dist.toFixed(3).replace('.', ',')} km${bench.stopAt != null ? ` · arrêt automatique à ${bench.stopAt.toFixed(3).replace('.', ',')} km` : ''}${waiting ? ' · en attente de ta manipulation pour démarrer la base' : ''}${bench.done && bench.stopAt != null ? ' · arrivé (↺ Recommencer l’étape pour refaire la base)' : ''}. Banc accéléré ×4.`;
       if (!practice) $('#mem').innerHTML = `<table class="tbl"><tr><th></th><th>Affiché</th><th>Interne</th></tr>
         <tr><td>Total</td><td>${dev.on ? fmtDist(dev.shownTotal()) : '—'}</td><td>${dev.total.toFixed(3)}</td></tr>

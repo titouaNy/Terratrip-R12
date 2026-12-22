@@ -158,3 +158,45 @@ test('« Recommencer l’étape » remet un appareil propre : allumé, écran DI
   c.press('DISSET'); for (const k of ['PROBE', 'PROBE', 'TSD', 'DIS', 'CAL']) c.press(k); c.press('ENTER'); // 0 0 3 5 2
   assert.ok(c.ok(), `total ${c.dev.total}`);
 });
+
+// ---------------------------------------------------------------- messages d'erreur : jamais sur un bon appui
+import { keyTrack } from '../js/lessons.js';
+
+// Joue la solution (« Montre-moi ») comme le lecteur et relève les événements qui ne viennent pas d'un bon appui.
+function playShow(s, c) {
+  const track = keyTrack(s.show), bad = [];
+  c.dev.onEvent(e => { const good = track.expected(e, c.bench); if (!good && !['key', 'digit', 'screen', 'disset_open', 'timeset_open', 'calset_open', 'cal_show'].includes(e.type)) bad.push(e.type); if (s.miss && s.miss(e, c)) bad.push('miss ' + e.type); });
+  let now = c.dev.realT;
+  for (const x of s.show) {
+    if (x.roll) c.bench.rolling = true;
+    if (x.roll === 'done') c.run(60);
+    if (x.k === 'SWITCH') c.dev.toggleSwitch(); else if (x.k) c.dev.press(x.k, now, x.hold || 0);
+    now += (x.hold || 0) + (x.wait || 300); c.run((x.wait || 300) / 1000); c.dev.tick(now);
+  }
+  c.run(1);
+  return bad;
+}
+
+test('chaque exercice : « Montre-moi » le réussit, et aucun bon appui n’est signalé comme une erreur', () => {
+  for (const L of LESSONS) for (const s of L.steps) {
+    if (s.t !== 'task') continue;
+    const c = session(s), bad = playShow(s, c);
+    assert.ok(c.ok(), `${L.id} / ${s.title} : la solution montrée ne valide pas l’exercice`);
+    assert.deepEqual(bad, [], `${L.id} / ${s.title} : bon appui signalé comme une erreur`);
+  }
+});
+
+test('un mauvais résultat dit ce qui manque', () => {
+  const run = (lesson, title, play) => { const s = step(lesson, title), c = session(s), out = []; c.dev.onEvent(e => { const m = s.miss(e, c); if (m) out.push(m); }); play(c); return out.join(' '); };
+  assert.match(run('correction', 'À toi : recale sur la case 9', c => { for (const k of ['DISSET', 'TSD', 'DIS', 'CAL', 'PROBE', 'ENTER']) c.press(k); }), /35,20 km : il faut 3,52 km/);
+  assert.match(run('etalonnage-manuel', 'À toi : C2 = 2273, en service', c => { for (const k of ['CAL', 'CALSET', 'CAL', 'CAL', 'TIME', 'TSD', 'ENTER']) c.press(k); }), /Tu as changé C1/);
+  assert.match(run('gel', 'À toi : gèle, roule, relance', c => { c.press('FRZ'); c.run(1); c.press('FRZ'); }), /a roulé 0 m.*Appuie sur Rouler/);
+  assert.match(run('moyenne', 'À toi : moyenne remise à zéro', c => c.press('FRZ')), /pas sur l’écran TSD 4/);
+  assert.match(run('chrono', 'À toi : le TOP sur TSD 1', c => { c.press('TSD'); c.press('CLR'); c.run(6); c.press('ENTER'); }), /Plus de 5 secondes/);
+});
+
+test('case 7 : CLR du bas avant la fin du roulage reste une erreur', () => {
+  const s = step('total-partiel', 'À toi : la case 7'), t = keyTrack(s.show);
+  assert.equal(t.expected({ type: 'key', key: 'ENTER' }, { done: false }), false); assert.equal(t.early(), true);
+  assert.equal(t.expected({ type: 'key', key: 'ENTER' }, { done: true }), true); assert.equal(t.early(), false);
+});
