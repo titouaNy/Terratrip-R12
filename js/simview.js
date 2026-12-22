@@ -193,7 +193,7 @@ export function startSim(root, scn, opts, onEnd) {
       <div class="n">${lim}<b>${c.lm.map(m => esc(m.label)).join(', ')}</b>${c.cap != null ? `<span class="cap">CAP ${String(c.cap).padStart(3, '0')}°</span>` : ''}${c.halt ? '<span class="halt">Arrêt</span>' : ''}${guided && c.cp ? `<span class="cp">CP${c.cp}</span>` : ''}<p>${esc(c.text)}</p></div>
     </article>`;
   };
-  let lastRb = -1;
+  let lastRb = -1, borne = null;
   const showRb = () => { // la case à lire et la suivante ; tout le roadbook si on le déplie
     if (run.rb === lastRb) return;
     const open = rbk.classList.contains('open'), back = run.rb < lastRb; lastRb = run.rb;
@@ -331,7 +331,11 @@ export function startSim(root, scn, opts, onEnd) {
   });
 
   // mode simple : le roadbook déroule tout seul jusqu'à la prochaine case
-  if (isSimple() && guided && !crew) { const roll = () => run.setRb(run.lastCase.n); roll(); run.on((ev) => { if (ev.code === 'case') roll(); }); }
+  if (isSimple() && guided && !crew) {
+    // la case suivante monte toute seule ; à une borne d'étalonnage, la case reste affichée jusqu'au départ : ses gestes se font à l'arrêt
+    const roll = () => { borne = run.lastCase.kind === 'cal' ? { odo: run.car.odo, stop: false } : null; run.setRb(run.lastCase.n - (borne ? 1 : 0)); };
+    roll(); run.on((ev) => { if (ev.code === 'case') roll(); });
+  }
 
   // ----- voix et consigne du moment -----
   const coach = createCoach(run, (t, interrupt) => say(t, { keep: true, interrupt }), { guided, crew });
@@ -341,7 +345,7 @@ export function startSim(root, scn, opts, onEnd) {
     if ($('#cueT').textContent !== c.title) $('#cueT').textContent = c.title;
     if ($('#cueS').textContent !== c.sub) $('#cueS').textContent = c.sub;
     // montre où appuyer
-    const hot = c.kind === 'go' ? 'go' : c.kind === 'uturn' ? (run.car.v > 2.5 ? (run.car.target > 0 ? 'go' : '') : 'uturn') : c.key.startsWith('steer') ? (c.key.endsWith('gauche') ? 'left' : 'right') : c.kind === 'slow' ? 'minus' : '';
+    const hot = c.kind === 'go' ? 'go' : c.kind === 'uturn' ? (run.car.v > 2.5 ? (run.car.target > 0 ? 'go' : '') : 'uturn') : c.key.startsWith('steer') ? (c.key.endsWith('gauche') ? 'left' : 'right') : c.kind === 'slow' ? 'minus' : (c.kind === 'halt' && run.car.target > 0) || (c.kind === 'back' && !run.car.target && run.car.v < 0.5) ? 'go' : '';
     root.querySelectorAll('[data-d]').forEach(b => b.classList.toggle('hot', b.dataset.d === hot));
     root.querySelector('#dev [data-k="ENTER"]').classList.toggle('hot', c.kind === 'reset');
   };
@@ -412,6 +416,11 @@ export function startSim(root, scn, opts, onEnd) {
     bh.hidden = !fork; if (fork) bh.textContent = show ? `Ta piste : ${rel < -15 ? 'à gauche' : rel > 15 ? 'à droite' : 'tout droit'}` : 'Choisis ta piste';
   };
   const slowUpdate = () => {
+    if (borne) {
+      const c = run.car, arret = c.v < 0.5 && c.target === 0;
+      if (arret) borne.stop = true;
+      else if ((borne.stop && c.target > 0) || c.odo > borne.odo + 60) { borne = null; if (run.rb === run.lastCase.n - 1) run.setRb(run.lastCase.n); }
+    }
     showRb();
     paintCue();
     // bandeau
@@ -425,6 +434,7 @@ export function startSim(root, scn, opts, onEnd) {
     if (guided && txt !== 'Pause') txt = ''; // en guidé, la consigne le dit déjà
     b.hidden = !txt; b.textContent = txt;
     $('#fuse').hidden = !(run.fuse && run.fuse.broken && run.fuse.fixing == null);
+    root.querySelector('.cd').classList.toggle('panne', !!(run.fuse && run.fuse.broken));
     // conseils
     if (guided) {
       // réécrit seulement si le texte change (sinon le cadre est redessiné en boucle et clignote)

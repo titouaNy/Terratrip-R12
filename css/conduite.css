@@ -44,6 +44,8 @@
 /* messages brefs */
 .cd-avis { grid-area: 2 / 1; align-self: start; justify-self: center; width: min(520px, 80%); margin-top: 76px; display: grid; gap: 8px; justify-items: center; pointer-events: none; }
 .cd .cd-avis > * { position: static; transform: none; }
+/* régularité affichée à gauche : les messages se rangent à côté */
+@media (min-width: 1001px) { .cd:has(> .cd-live:not([hidden])) .cd-avis { justify-self: end; width: min(520px, 64%); margin-right: 14px; } }
 .cd .banner { font: 700 20px/1.25 var(--display); padding: 10px 20px; border-radius: 26px; animation: none; }
 .cd .ann { width: 100%; padding: 12px 18px; border-radius: 18px; background: rgb(18 15 25 / .94); box-shadow: none; pointer-events: auto; animation: none; backdrop-filter: none; }
 .cd .ann b { font: 700 20px/1.25 var(--display); }
@@ -179,7 +181,10 @@
   .cd .rb-tools button { width: 46px; height: 46px; } .cd .rb-tools { gap: 4px; } .rbk:not(.open) #rbPos { height: 34px; }
   .cd .cue { grid-area: 3 / 1; width: 100%; padding: 0 6px; }
   .cd .cue-t b { font-size: clamp(27px, 7.6vw, 46px); } .cd .cue-t small { font-size: 17px; margin-top: 3px; }
-  .cd-avis { grid-area: 4 / 1; margin-top: 4px; width: 100%; z-index: 4 !important; }
+  /* un seul message à la fois, qui déborde vers la consigne et jamais sur les commandes */
+  .cd-avis { grid-area: 4 / 1; align-self: end; margin-top: 0; width: 100%; z-index: 4 !important; }
+  .cd.panne .cd-live { display: none; }
+  .rbk:not(.open) .rb-list { max-height: 32svh; overflow-y: auto; }
   .cd-vit { grid-area: 5 / 1; width: 100%; grid-template-columns: auto 1fr auto; column-gap: 10px; align-items: center; }
   .cd-vit > b { font-size: 66px; padding: 0; min-width: .9em; }
   .cd-reg { display: flex; align-items: center; justify-content: space-between; }
@@ -206,6 +211,12 @@
   .cd .cue-t b { font-size: 25px; } .cd .cue-t small { font-size: 16px; }
   .cd-vit > b { font-size: 56px; } .cd-vit em { width: 48px; height: 48px; } .cd .drive button { height: 52px; }
   .cd .rb-tools button { height: 36px; }
+}
+
+/* petit écran : un message à la fois ; à une borne d'étalonnage, la place va aux gestes à faire (la flèche va tout droit) */
+@media (max-width: 1000px), (max-height: 620px) {
+  .cd .toast:not(:first-child), .cd.panne .toast:not(.info) { display: none; }
+  .cd .rb-case.cal.cur { grid-template-columns: 20% 1fr; } .cd .rb-case.cal.cur .t { display: none; }
 }
 
 /* téléphone couché */

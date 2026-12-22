@@ -23,7 +23,7 @@ export function trackTexts() {
         else if (c.kind === 'fuse') { car.target = 0; if (car.v === 0 && run.fuse.fixing == null) run.fixFuse(); }
         else if (c.kind === 'uturn') { car.target = 0; if (car.v < .5) { car.uturn(); car.target = 30; } }
         else if (c.key.startsWith('steer')) { if (mode !== 'faux' || run.events.some(e => e.code === 'off')) car.steer(c.key.endsWith('gauche') ? -1 : 1); else car.target = 40; }
-        else if (c.kind === 'clock' || c.kind === 'stop') car.target = 0;
+        else if (c.kind === 'clock' || c.kind === 'stop' || c.kind === 'halt') car.target = 0;
         else car.target = car.e.limit + (mode === 'vite' ? 15 : 0);
       }
       run.advance(.2);

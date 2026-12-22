@@ -106,3 +106,12 @@ test('examen : aucune consigne ; équipage : les directions restent au copilote'
   assert.ok(c.said.some(t => /partiel à zéro/.test(t)));
   assert.ok(cue(c.run).title);
 });
+
+test('après un détour, le guide demande une fois de s’arrêter pour recaler', () => {
+  const run = { car: { v: 14, target: 50, e: { limit: 90 }, edge: 1, lock: 0, upcoming: () => ({ node: 9, list: [{}], idx: 0, dist: 400 }) }, dev: { on: true, powered: true, total: 3 }, clears: [], cases: [], R: {}, lastCase: { n: 2, kind: '' }, nextCase: () => ({ n: 3, totalM: 3000, partial: 1, lm: [], kind: 'arrivee', node: 5 }), progress: () => 2500, pendingRecal: { why: 'detour' } };
+  assert.equal(cue(run).title, 'Le total est faux');
+  run.car.v = 0; run.car.target = 0;
+  assert.match(cue(run).title, /^Recale le total/);
+  run.car.v = 14; run.car.target = 50;
+  assert.doesNotMatch(cue(run).title, /total/);
+});
