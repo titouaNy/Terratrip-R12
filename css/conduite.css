@@ -37,7 +37,7 @@
 
 /* la consigne, dite et écrite */
 .cd .cue { grid-area: 1 / 1 / 3 / 2; align-self: start; justify-self: center; display: block; width: min(560px, 54%); margin: 0; padding: 4px 10px; background: none; text-align: center; color: #fff6e4; text-shadow: 0 2px 18px rgb(0 0 0 / .7), 0 0 3px rgb(0 0 0 / .4); z-index: 2; }
-.cd .cue-ic, .cd.paused .cue { display: none; }
+.cd.paused .cue { display: none; }
 .cd .cue-t b { font: 400 clamp(32px, 2.9vw, 50px)/1.06 var(--titre); letter-spacing: 0; text-wrap: balance; }
 .cd .cue-t small { margin-top: 6px; font: 500 19px/1.3 var(--font); color: #f6ead6; text-wrap: balance; }
 

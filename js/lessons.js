@@ -8,7 +8,7 @@ import { Terratrip, fmtDist, fmtHMS, fmtMS } from './device.js';
 import { mountDevice, KEY_NAMES } from './device-ui.js';
 import { deviceConfig } from './profiles.js';
 import { store } from './storage.js';
-import { say as speak, htmlToText, listenButton, isVoiceOn } from './voice.js';
+import { say as speak, htmlToText, listenButton } from './voice.js';
 import { hintTalk, quizTalk, doneTalk } from './paroles.js';
 import { award, PTS, lessonXp, xpState } from './xp.js';
 
@@ -615,7 +615,8 @@ export function runLesson(root, id, go, opts = {}) {
     try {
       for (const st of seq) {
         if (!live()) return false;
-        if (st.say && say) { say.textContent = st.say; speak(st.say, { keep: true }); }
+        let narration;
+        if (st.say && say) { say.textContent = st.say; narration = speak(st.say, { keep: true }); }
         if (st.roll === 'start') bench.rolling = true;
         if (st.roll === 'done') {
           const sp = bench.speed; bench.speed = 110; bench.rolling = true;
@@ -625,7 +626,8 @@ export function runLesson(root, id, go, opts = {}) {
         }
         if (st.k === 'SWITCH') { ui.flash('SWITCH'); dev.toggleSwitch(); }
         else if (st.k) { ui.flash(st.k); dev.keyDown(st.k, performance.now()); await wait(st.hold || 220); if (!live()) return false; dev.keyUp(st.k, performance.now()); }
-        await wait(st.wait || (st.say ? (isVoiceOn() ? Math.max(1400, st.say.length * 62) : 1400) : 450));
+        // Le délai règle le geste. La piste audio peut durer plus longtemps, surtout en lecture lente.
+        await Promise.all([wait(st.wait || (st.say ? 1400 : 450)), narration]);
       }
       return live();
     } finally { if (my === token) playing = false; }
@@ -649,10 +651,11 @@ export function runLesson(root, id, go, opts = {}) {
     const say = $('#say');
     const ok = await runSeq(s.show, say);
     if (!ok) return;
-    speak('À toi maintenant. L’étape repart de zéro.', { keep: true });
+    const narration = speak('À toi maintenant. L’étape repart de zéro.', { keep: true });
     say.textContent = 'À toi maintenant : l’étape repart de zéro.';
-    await wait(1600);
-    if (L.steps[i] === s && !stepDone) { const keep = $('#say') && $('#say').textContent; showStep(true); helped.add(i); openHint(2, true); if ($('#say')) $('#say').textContent = keep; }
+    const my = token;
+    await Promise.all([wait(1600), narration]);
+    if (alive && token === my && L.steps[i] === s && !stepDone) { const keep = $('#say') && $('#say').textContent; showStep(true); helped.add(i); openHint(2, true); if ($('#say')) $('#say').textContent = keep; }
   };
 
   // séance : « Je ne sais pas » compte comme un échec et montre la solution
@@ -724,7 +727,7 @@ export function runLesson(root, id, go, opts = {}) {
     if (st) { st.innerHTML = practice ? `✓ Réussi en ${secs} s` : '✓ Réussi !'; st.className = 'status ok'; }
     fb.hidden = true;
     sndOk();
-    speak(practice ? 'Réussi.' : `Bravo, réussi ! ${i < L.steps.length - 1 ? 'Appuie sur Suivant.' : 'Appuie sur Terminer.'}`, { keep: true });
+    const narration = speak(practice ? 'Réussi.' : `Bravo, réussi ! ${i < L.steps.length - 1 ? 'Appuie sur Suivant.' : 'Appuie sur Terminer.'}`, { keep: true });
     const stamp = document.createElement('div'); stamp.className = 'stamp'; stamp.innerHTML = icon('check'); $('#ldev').appendChild(stamp); setTimeout(() => stamp.remove(), 1900); confetti($('#ldev'));
     const pin = $('#pin'); if (pin) { pin.classList.add('ok'); const sm = pin.querySelector('small'); if (sm) sm.textContent = '✓ Réussi'; }
     if (!results[i]) {
@@ -733,7 +736,7 @@ export function runLesson(root, id, go, opts = {}) {
       else { award(`step:${stepKey()}`, PTS.task, `Réussi : ${shortT(s)}`); if (clean) award(`clean:${stepKey()}`, PTS.clean, 'Bonus : sans aide'); }
     }
     markDone();
-    if (practice && i < L.steps.length - 1) { const my = token; setTimeout(() => { if (my === token) goStep(i + 1); }, 1500); }
+    if (practice && i < L.steps.length - 1) { const my = token; Promise.all([wait(1500), narration]).then(() => { if (alive && my === token) goStep(i + 1); }); }
   };
 
   const finished = () => {

@@ -4,8 +4,8 @@
 // 2. les photos de la route (PISTE), 3,5 Mo, à la première ouverture ; sans elles, le simulateur dessine la route ;
 // 3. les phrases enregistrées de la voix (voix/*.mp3) sont complétées ensuite, fichier par fichier, à chaque ouverture
 //    tant qu'il en manque. En attendant, elles sont lues en ligne, ou restent écrites à l'écran. Elles ont leur propre cache, gardé d'une version à l'autre.
-const VERSION = 'cr12-v29';
-const VOICE = 'cr12-voix-2'; // changer à chaque réenregistrement, même à texte identique
+const VERSION = 'cr12-v30';
+const VOICE = 'cr12-voix-3'; // changer à chaque réenregistrement, même à texte identique
 const ROUTE = 'cr12-route-1'; // photos de la route du simulateur : changer si une photo change sous le même nom
 const PISTE = [
   './img/piste/ciel-coucher.webp', './img/piste/ciel-jour.webp', './img/piste/ciel-nuit.webp', './img/piste/nature.webp',

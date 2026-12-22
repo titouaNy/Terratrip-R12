@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Utiliser « python outils/voix.py index » pour le catalogue. La voix actuelle se génère avec copilote.py.
-Générateur historique pour les anciennes voix : outils/phrases.mjs → voix/*.mp3 et js/voix.js.
+"""Générer les annonces manquantes avec la voix d’origine de Copilote R12.
+Catalogue et enregistrements : outils/phrases.mjs → voix/*.mp3 et js/voix.js.
 
 Deux moteurs, au choix dans VOIX : Qwen3-TTS (par défaut : prend la voix de l'enregistrement « outils/modele.wav », dont le texte
 est dans « outils/modele.txt » ; cette voix a été créée de toutes pièces, elle n'imite personne) ou Supertonic (VOIX=F1 à F5). Chaque phrase est réécoutée par une
@@ -86,13 +86,13 @@ ear = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=max(1
 
 
 def trim(a):
-    e = np.abs(a) > 0.012
+    e = np.abs(a) > 0.007
     k = np.flatnonzero(e)
-    return a[max(0, k[0] - int(.04 * SR)):k[-1] + int(.14 * SR)] if len(k) else a
+    return a[max(0, k[0] - int(.05 * SR)):k[-1] + int(.14 * SR)] if len(k) else a
 
 
 def save(i, a):
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', 'highpass=f=70,loudnorm=I=-17:TP=-1.5:LRA=9', '-ar', '32000', '-codec:a', 'libmp3lame', '-b:a', '56k', str(OUT / f'{i}.mp3')], input=a.tobytes(), check=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', 'highpass=f=70,loudnorm=I=-17:TP=-1.5:LRA=9', '-ar', '32000', '-codec:a', 'libmp3lame', '-compression_level', '0', '-b:a', '48k', str(OUT / f'{i}.mp3')], input=a.tobytes(), check=True)
 
 
 def listen(clips):
