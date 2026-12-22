@@ -136,6 +136,7 @@ function run(text, opts = {}) {
   const parts = partsOf(text);
   if (!parts.length) return;
   const end = () => { if (my !== token) return; setSpeaking(false); if (opts.onEnd) opts.onEnd(); };
+  if (own() && !parts.some(x => hasClip(x.p))) { mark = null; return; } // pas encore enregistré : le texte reste à l'écran
   if (own()) {
     setSpeaking(true);
     playClips(parts, my).then(k => { if (my !== token) return; if (k === -2) { pending = [text, opts]; setSpeaking(false); } else end(); });
@@ -164,7 +165,7 @@ const activated = () => { const a = typeof navigator !== 'undefined' && navigato
 /** Dit un texte (ou une liste de morceaux) tout de suite, à la place de ce qui était en cours. opts.onSeg(k) : morceau en train d'être lu, -1 à la fin. opts.onEnd : lecture allée au bout. opts.keep : ne change pas « Réécouter ». opts.force : même voix coupée. opts.quiet : prépare « Écouter » sans parler. */
 export function say(text, opts = {}) {
   if (!text) return;
-  if (!opts.keep) { last = text; lastOpts = { onSeg: opts.onSeg }; }
+  if (!opts.keep) { last = text; lastOpts = { onSeg: opts.onSeg }; if (typeof document !== 'undefined') document.documentElement.classList.toggle('vx-none', own() && !partsOf(text).some(x => hasClip(x.p))); }
   if (opts.quiet || !voiceSupported() || (!isVoiceOn() && !opts.force)) return;
   if (!activated()) { pending = [text, opts]; return; }
   pending = null; run(text, opts);

@@ -607,3 +607,6 @@ html:not(.in-sim) :is(.page > h1, .page-head h1) { font: 400 clamp(3.2rem, 8vw, 
 @media (max-width: 900px) { #ldev > :not(.stamp):not(.confetti) { flex: 0 1 372px; } html:not(.in-sim):has(.lesson-page) .topbar { background: var(--noir); } }
 html:not(.in-sim) .sheet, html:not(.in-sim) .sheet :is(h1, h2, h3, h4, b, td, th) { color: #14110d; }
 @media print { html, body { background: #fff !important; } }
+
+/* texte pas encore enregistré : pas de bouton « Écouter » sans effet */
+.vx-none [data-vx="replay"]{display:none}

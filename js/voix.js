@@ -1,2 +1,2 @@
 // Phrases enregistrées dans voix/ (noms de fichier). Écrit par outils/voix.py : ne pas modifier à la main.
-export const CLIPS = new Set(''.split(' ').filter(Boolean));
+export const CLIPS = new Set('107enoy 10pu01a 10r9clp 10rbwsy 10ye0ge 11mc6qf 11z5kj8 12vzgfx 15gehq3 15ir7l 15kcyu4 18nvy83 192ythf 1d2ozz 1gj4v8l 1h8p7w2 1hdmfez 1hhz74r 1mbu8xg 1ntpx01 1qh6d8b 1rkj653 1rxestn 1uneduy 1v6329g 1vpkajr 1vx65xx 1x30q2f 1xcdb5o 1xcpi05 1xixbxg 2acsgl 6c9iss 70bu7y 75yh9d 7bph8s 7ywc50 88npzp b5oz62 c2n8km d5td63 fmuz7x fw7h1n hasmqo hfwc23 i4ni4c kaqth9 kwcoxd ln1cjr mq1fdd mri1a0 mroc9y o6aabg o7ypcs oj11ox os001x p3w83e qd5apt qwws9c rm5dgq rszkdb rvx0o9 siz867 t3s7k7 tstaxi utciz9 vmt5hn w77od1 w7dzcz wfdf0w xdpc3y xlq1y9 yru2h zk9smi'.split(' ').filter(Boolean));

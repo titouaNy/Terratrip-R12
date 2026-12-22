@@ -2,7 +2,7 @@
 // En deux temps, pour qu'une connexion faible (4G au bivouac) ne fasse pas tout échouer :
 // 1. CORE (l'app et ses images) est mis en cache à l'installation, d'un seul bloc ;
 // 2. les phrases enregistrées de la voix (voix/*.mp3) sont complétées ensuite, fichier par fichier, à chaque ouverture
-//    tant qu'il en manque. En attendant, la voix de l'appareil les remplace. Elles ont leur propre cache, gardé d'une version à l'autre.
+//    tant qu'il en manque. En attendant, elles sont lues en ligne, ou restent écrites à l'écran. Elles ont leur propre cache, gardé d'une version à l'autre.
 const VERSION = 'cr12-v24';
 const VOICE = 'cr12-voix-1'; // à changer si les enregistrements sont refaits avec une autre voix
 const CORE = [
