@@ -28,7 +28,7 @@ function wayBack(run) {
   const car = run.car, c = run.lastCase, good = run.R.edges[run.nextRi - 1], goal = run.R.nodes[run.nextRi - 1];
   const id = run.offRoute.t.toFixed(1), d = hops(run.map, goal);
   const away = car.edge === good || (d.get(car.nextNode()) ?? 99) > (d.get(car.prevNode()) ?? 99);
-  if (away) return { key: 'off' + id, kind: 'uturn', title: 'Mauvaise piste', sub: car.v > 2.5 ? 'Appuie sur STOP, puis sur Demi-tour' : 'Appuie sur Demi-tour', say: `Tu n’es plus sur la bonne piste. Arrête-toi, puis fais demi-tour.`, prio: 3 };
+  if (away) return { key: 'off' + id, kind: 'uturn', title: 'Mauvaise piste', sub: car.v > 2.5 ? 'Freine, puis appuie sur Demi-tour' : 'Appuie sur Demi-tour', say: `Tu n’es plus sur la bonne piste. Arrête-toi, puis fais demi-tour.`, prio: 3 };
   const u = car.upcoming();
   const want = u.list.findIndex(b => u.node === goal ? b.edge === good : (() => { const e = run.map.edges[b.edge], o = e.a === u.node ? e.b : e.a; return (d.get(o) ?? 99) < (d.get(u.node) ?? 99); })());
   if (want >= 0 && want !== u.idx && u.dist < 220) { const side = want < u.idx ? 'gauche' : 'droite'; return { key: `steer-back${id}${side}`, kind: side === 'gauche' ? 'left' : 'right', title: `Flèche ${side}`, sub: `Pour retrouver la bonne piste, dans ${distTxt(u.dist)}`, say: `Dans ${distTxt(u.dist)}. Appuie sur la flèche ${side} pour retrouver la bonne piste.`, prio: 2 }; }
@@ -57,24 +57,30 @@ export function cue(run) {
   if (!nc || prog == null) return { key: 'roll', kind: 'straight', title: 'Continue', sub: '', say: '', prio: 0 };
   const rest = Math.max(0, nc.totalM - prog), end = nc.kind === 'arrivee' || nc.outEdge == null;
   const d = end ? { dir: 'flag', txt: 'arrivée' } : caseDir(run, nc);
-  const where = [`case ${nc.n}`, repere(nc)].filter(Boolean).join(', ');
+  const where = [`case ${nc.n}`, repere(nc)].filter(Boolean);
   if (run.pendingRecal && run.pendingRecal.why !== 'cal' && dev.on && car.v < 0.5 && car.target === 0 && Math.abs(dev.total - prog / 1000) > 0.03) {
     const v = prog / 1000, dig = String(Math.round(v * 100)).padStart(5, '0').split('').join(' ');
     return { key: 'recal' + nc.n, kind: 'device', title: `Recale le total : ${km(v)}`, sub: `DIS SET, ${dig}, puis CLR du bas. Ensuite : Accélérer.`, say: 'Le total est faux. Recale-le avec la touche DIS SET. Tape le nombre affiché, puis appuie sur CLR du bas.', prio: 2 };
   }
-  // la branche choisie n'est pas la bonne : dire sur quelle flèche appuyer
-  const u = car.upcoming();
-  if (!end && u.node === nc.node && u.list.length > 1 && rest < 220) {
-    const want = u.list.findIndex(b => b.edge === nc.outEdge);
-    if (want >= 0 && want !== u.idx) {
-      const side = want < u.idx ? 'gauche' : 'droite';
-      return { key: `steer${nc.n}${side}`, kind: d.dir, dir: true, title: `Prends ${d.txt}`, sub: `Appuie sur la flèche ${side} · dans ${distTxt(rest)}`, say: `Dans ${distTxt(rest)}. Prends ${d.txt}. Appuie sur la flèche ${side}.`, prio: 2 };
-    }
+  // à une fourche : d'abord lire la case et choisir ; l'aide ne vient que si le choix est faux ou tarde
+  const u = car.upcoming(), fork = !end && u.node === nc.node && u.list.length > 1;
+  const want = fork ? u.list.findIndex(b => b.edge === nc.outEdge) : -1;
+  if (want >= 0 && want !== u.idx && (rest < 110 || (car.picked && rest < 260))) {
+    const side = want < u.idx ? 'gauche' : 'droite';
+    return { key: `steer${nc.n}${side}`, kind: d.dir, dir: true, title: `Prends ${d.txt}`, sub: `Appuie sur la flèche ${side} · dans ${distTxt(rest)}`, say: `Dans ${distTxt(rest)}. Prends ${d.txt}. Appuie sur la flèche ${side}.`, prio: 2 };
   }
   if (car.v < 0.5 && car.target === 0) return { key: `go${nc.n}`, kind: 'go', title: run.lastCase.n === 1 ? 'Prêt ? Démarre' : 'Repars', sub: `Bouton Accélérer · prochaine case dans ${distTxt(rest)}`, say: `${run.lastCase.n === 1 ? 'C’est parti. ' : ''}Appuie sur Accélérer pour ${run.lastCase.n === 1 ? 'démarrer' : 'repartir'}. Prochaine case dans ${distTxt(rest)}.`, prio: 1 };
-  const step = rest < 70 ? 'now' : rest < 220 ? 'near' : 'far';
-  const say = step === 'now' ? (end ? 'Arrivée devant toi.' : `Maintenant, ${d.txt}.`) : `${step === 'far' ? 'Prochaine case dans' : 'Dans'} ${distTxt(rest)}. ${Cap(d.txt)}.${step === 'far' && nc.lm.length ? ` ${Cap(repere(nc))}.` : ''}`;
-  return { key: `next${nc.n}${step}`, kind: d.dir, dir: true, title: `${step === 'now' ? 'Maintenant' : distTxt(rest)} : ${d.txt}`, sub: `${where[0].toUpperCase()}${where.slice(1)} · partiel ${km(nc.partial)}`, say, prio: 1 };
+  if (end || !fork) {
+    const step = rest < 70 ? 'now' : rest < 220 ? 'near' : 'far';
+    const say = step === 'now' ? (end ? 'Arrivée devant toi.' : `Maintenant, ${d.txt}.`) : `${step === 'far' ? 'Prochaine case dans' : 'Dans'} ${distTxt(rest)}. ${Cap(d.txt)}.${step === 'far' && nc.lm.length ? ` ${Cap(repere(nc))}.` : ''}`;
+    return { key: `next${nc.n}${step}`, kind: d.dir, dir: true, title: `${step === 'now' ? 'Maintenant' : distTxt(rest)} : ${d.txt}`, sub: `${Cap(where.join(', '))} · partiel ${km(nc.partial)}`, say, prio: 1 };
+  }
+  const seen = nc.lm.length ? ` ${Cap(repere(nc))}.` : '';
+  if (rest < 70) return { key: `next${nc.n}now`, kind: d.dir, dir: true, title: `Maintenant : ${d.txt}`, sub: Cap(where.join(', ')), say: `Maintenant, ${d.txt}.`, prio: 1 };
+  if (rest < 260 && car.picked) return { key: `ok${nc.n}`, kind: d.dir, dir: true, title: `Bien lu : ${d.txt}`, sub: `Dans ${distTxt(rest)}`, say: `C’est bien. ${Cap(d.txt)}.`, prio: 1 };
+  if (rest < 110) return { key: `next${nc.n}near`, kind: d.dir, dir: true, title: `${distTxt(rest)} : ${d.txt}`, sub: Cap(where.join(', ')), say: `Dans ${distTxt(rest)}. ${Cap(d.txt)}.`, prio: 1 };
+  if (rest < 230) return { key: `read${nc.n}`, kind: 'read', dir: true, title: `Embranchement dans ${distTxt(rest)}`, sub: `Lis la case ${nc.n}, puis choisis ta piste`, say: `Dans ${distTxt(rest)}.${seen}`, prio: 1 };
+  return { key: `next${nc.n}far`, kind: 'read', dir: true, title: `Case ${nc.n} dans ${distTxt(rest)}`, sub: `Surveille le partiel : ${km(nc.partial)}`, say: `Prochaine case dans ${distTxt(rest)}.${seen}`, prio: 1 };
 }
 
 /** Rappel de régularité dit de temps en temps : avance ou retard, et quoi faire. */

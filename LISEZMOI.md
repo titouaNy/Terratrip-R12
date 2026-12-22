@@ -92,4 +92,5 @@ Dans le navigateur, sur PC (1024×768) et sur un écran de téléphone (375×812
 ## Licences
 
 - Voix : créée de toutes pièces avec Qwen3-TTS (Alibaba Qwen, licence Apache 2.0) ; elle n'imite personne
+- Route du simulateur (`img/piste/`) : panoramas, sols et pierres de Poly Haven, licence CC0 ; R12 et repères (arbres, village, panneaux…) fournis par Tristan
 - Polices : Imbue, Bricolage Grotesque et Atkinson Hyperlegible Next, licence SIL OFL 1.1 (textes dans `fonts/`)
