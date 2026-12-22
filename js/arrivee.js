@@ -52,8 +52,8 @@ export function renderDebrief(root, rep, scn, actions) {
   const [w1, w2] = rep.verdict === 'Exercice non terminé' ? ['Exercice', 'non terminé'] : [rep.verdict];
   root.innerHTML = `
   <section class="page debrief">
-    <header class="arr${good ? '' : ' arr-dim'}">
-      <img src="img/bivouac.webp" alt="" decoding="async">
+    <header class="arr${w2 ? ' arr-camp' : ' arr-arche'}${good ? '' : ' arr-dim'}">
+      <img src="img/${w2 ? 'bivouac' : 'arrivee'}.webp" alt="" decoding="async">
       <h1 class="arr-v${w2 || rep.verdict.length > 9 ? ' two' : ''}">${w2 ? `<span>${w1}</span> <span>${w2}</span>` : w1}</h1>
       <div class="arr-t">
         <h2>${esc(rep.title)}</h2>

@@ -1,0 +1,50 @@
+/* Bravette, la voix qui guide : le petit soleil du coin et sa présentation (js/soleil.js, js/bravette.js). */
+.soleil, .bv-sun { display: block; flex: none; pointer-events: none; }
+.soleil[hidden] { display: none; }
+.soleil canvas, .bv-sun canvas { display: block; width: 100%; height: 100%; }
+.no-gl canvas { display: none; }
+.no-gl::before { content: ""; display: block; width: 62%; aspect-ratio: 1; margin: 0; position: relative; left: 19%; top: 19%; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ffe9b8, #f2a13a 45%, #7a2d14 78%); transform: scale(calc(.86 + var(--l, 0) * .2)); }
+
+/* téléphone : dans la barre du haut, à droite, toujours visible */
+.soleil[data-lieu="barre"] { width: 68px; height: 68px; margin: -12px -13px -12px -12px; }
+@media (max-width: 480px) { html:not(.in-sim) body.offline .brand > span:last-child { display: none; } }
+/* ordinateur : en bas à droite, seulement pendant qu'elle parle */
+.soleil[data-lieu="coin"] { position: fixed; z-index: 28; right: 22px; bottom: 18px; width: 136px; height: 136px; opacity: 0; transform: scale(.8); transition: opacity .7s, transform .7s; }
+.soleil[data-lieu="coin"].on { opacity: 1; transform: none; transition-duration: .3s; }
+/* piste : à la place des barres, dans le bandeau de consigne */
+.cue:has(> .soleil) .vx-wave { display: none; }
+.soleil[data-lieu="piste"] { width: 66px; height: 66px; margin: -8px -10px -8px -4px; }
+@media (max-width: 760px), (max-height: 600px) { .soleil[data-lieu="piste"] { width: 54px; height: 54px; } }
+.soleil[data-lieu="conduite"] { width: 84px; height: 84px; margin: -18px -16px; }
+@media (max-width: 760px), (max-height: 600px) { .soleil[data-lieu="conduite"] { width: 64px; height: 64px; margin: -10px -12px; } }
+html.in-bravette .soleil { display: none; }
+
+/* présentation */
+html.in-bravette .tabbar, html.in-bravette .topnav { display: none; }
+html.in-bravette .brand { margin-right: auto; }
+html.in-bravette :is(body, #view) { padding-bottom: 0; }
+.bv { position: relative; isolation: isolate; box-sizing: border-box; min-height: calc(100dvh - 64px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; padding: 1rem 1.2rem max(1.4rem, env(safe-area-inset-bottom)); text-align: center; }
+.bv::before { content: ""; position: fixed; z-index: -1; inset: 0; background: linear-gradient(rgb(8 7 11 / .86), rgb(8 7 11 / .5) 60%, rgb(8 7 11 / .92)), url(../img/horizon.webp) center / cover; }
+.bv-sun { width: min(84vw, 46dvh, 460px); aspect-ratio: 1; margin: -1rem 0 -1.2rem; }
+.bv h1 { margin: 0; font: 400 clamp(3.4rem, 9vw, 5.4rem)/1 var(--titre); color: #fff; text-transform: none; letter-spacing: 0; }
+.bv-say { display: grid; align-items: start; width: 100%; max-width: 34rem; min-height: 6.6rem; margin-top: .5rem; }
+.bv-say > p { grid-area: 1 / 1; margin: 0; font: 500 1.35rem/1.45 var(--font); color: var(--ivoire); text-wrap: balance; }
+.bv-l { opacity: 0; transition: opacity .35s; }
+.bv-dit .bv-hello { visibility: hidden; }
+.bv-dit .bv-l.on { opacity: 1; }
+.bv-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .7rem; min-height: 60px; }
+.bv-go .btn { min-height: 56px; padding: .3rem 1.6rem; font-size: 1.15rem; }
+.bv-start, .bv-again, .bv-dit .bv-play, .bv-dit .bv-skip, .bv-lu .bv-play, .bv-lu .bv-skip { display: none; }
+.bv-dit .bv-start, .bv-lu .bv-start, .bv-dit .bv-again { display: inline-flex; }
+.bv-lu .bv-again { display: none; }
+.bv-skip { min-height: 48px; padding: 0 1rem; border: 0; background: none; color: var(--sable); font: 600 1.05rem var(--font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.bv-skip:hover { color: #fff; }
+/* voix coupée : tout le texte s'affiche d'un coup */
+.bv-lu .bv-hello { display: none; }
+.bv-lu .bv-say { gap: .5rem; } .bv-lu .bv-l { grid-area: auto; opacity: 1; font-size: 1.12rem; } .bv-lu .bv-sun { width: min(60vw, 32dvh, 320px); }
+@media (max-height: 560px) and (min-width: 600px) {
+  .bv { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 1.6rem; text-align: left; padding-block: .4rem; }
+  .bv-sun { grid-row: 1 / -1; width: min(38vw, 78dvh); margin: 0; }
+  .bv h1 { align-self: end; font-size: 2.8rem; } .bv-say { min-height: 5.6rem; } .bv-say > p { font-size: 1.15rem; } .bv-go { align-self: start; justify-content: flex-start; }
+}
+@media print { .soleil { display: none; } }

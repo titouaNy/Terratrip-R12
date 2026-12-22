@@ -57,13 +57,29 @@ html:not(.in-sim) .arr-v.two { font-size: clamp(5.4rem, 12vw, 11rem); line-heigh
 }
 @media (max-width: 1000px) and (max-height: 520px) and (orientation: landscape) { .arr { min-height: 440px; } html:not(.in-sim) .arr-v { font-size: 9rem; opacity: .9; } }
 
+/* la ligne d'arrivée : la voiture et l'arche à droite, le résultat dans l'ombre à gauche */
+.arr-arche { justify-content: flex-start; } .arr-arche > img { object-position: 100% 60%; } .arr-arche::after { background: linear-gradient(transparent 62%, var(--noir)), linear-gradient(90deg, rgb(8 7 11 / .6), transparent 50%); }
+html:not(.in-sim) .arr-arche .arr-v { position: static; width: max-content; margin-bottom: auto; font-size: clamp(9rem, 19.5vw, 18rem); } html:not(.in-sim) .arr-arche .arr-v.two { font-size: clamp(5rem, 10vw, 9.6rem); }
+.arr-arche .arr-t { max-width: 29rem; }
+@media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
+  .arr-arche { --ph: min(85vw, 560px); min-height: 0; padding-top: calc(var(--ph) * .8); background: var(--noir); } .arr-arche::after { display: none; }
+  .arr-arche > img { top: 0; height: var(--ph); object-position: 96% 50%; -webkit-mask: linear-gradient(#000 72%, transparent); mask: linear-gradient(#000 72%, transparent); }
+  html:not(.in-sim) .arr-arche .arr-v { margin: 0 0 .06em; line-height: 1; font-size: clamp(6.4rem, 28vw, 11rem); } html:not(.in-sim) .arr-arche .arr-v.two { padding-top: .12em; margin-bottom: .14em; font-size: clamp(3.8rem, 18vw, 8rem); }
+}
+@media (max-width: 1000px) and (max-height: 520px) and (orientation: landscape) {
+  .arr-arche { min-height: 0; padding-top: 0; padding-bottom: 1rem; } .arr-arche .arr-t { max-width: 46vw; }
+  html:not(.in-sim) .arr-arche .arr-v, html:not(.in-sim) .arr-arche .arr-v.two { margin: 0; padding-top: 0; font-size: 5rem; opacity: 1; }
+  .arr-arche .arr-t h2 { font-size: 2rem; } .arr-arche .arr-t p { font-size: 1.05rem; margin-bottom: .4rem; }
+}
+
+/* têtes de page : le tableau de bord pour les leçons et la R12, le capot au bivouac pour les fiches et l'aide */
+.page > .ph-copilote > img { object-position: 100% 12%; } .page > .ph-capot > img { object-position: 100% 42%; }
+
 /* révision rapide : une proposition discrète, le jaune reste au bouton du haut */
 html .sh > .sh-rev { width: min(1200px, calc(100% - 2.8rem)); box-sizing: border-box; margin: 1rem auto 0; background: var(--surf2); color: #fff; box-shadow: none; border: 0; } html .sh-rev small { color: var(--sable); } html .sh-rev :is(.ic, .sh-rev-ic) { color: var(--or2); } html .sh-rev .sh-rev-ic { background: none; }
 
 /* ---------- leçon : l'appareil en grand dans le décor, une seule consigne ---------- */
-.lesson-page[data-lieu]::after { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(90deg, rgb(8 7 11 / .94) 22%, rgb(8 7 11 / .5) 60%, rgb(8 7 11 / .4)), linear-gradient(transparent 55%, var(--noir)), url(../img/dune.webp) 12% 60% / max(200vw, 2300px) auto; }
-.lesson-page[data-lieu="Roadbook"]::after { background-image: linear-gradient(90deg, rgb(8 7 11 / .94) 22%, rgb(8 7 11 / .5) 60%, rgb(8 7 11 / .4)), linear-gradient(transparent 55%, var(--noir)), url(../img/canyon.webp); }
-.lesson-page[data-lieu="Régularité"]::after { background-image: linear-gradient(90deg, rgb(8 7 11 / .94) 22%, rgb(8 7 11 / .35) 60%, rgb(8 7 11 / .3)), linear-gradient(transparent 55%, var(--noir)), url(../img/bivouac.webp); }
+.lesson-page[data-lieu]::after { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(90deg, rgb(8 7 11 / .94) 22%, rgb(8 7 11 / .5) 60%, rgb(8 7 11 / .4)), linear-gradient(transparent 55%, var(--noir)), url(../img/copilote.webp) 100% 40% / cover; }
 html .lesson-page::before, html .lesson-dev::before { display: none; }
 
 /* la piste des étapes : un repère par étape, comme sur l'accueil */
@@ -96,7 +112,7 @@ html:not(.in-sim) .step .hints { padding: 0; margin: 1rem 0 .6rem; gap: .6rem; }
   .lesson-dev #ldev { -webkit-box-reflect: unset; filter: drop-shadow(0 36px 40px rgb(0 0 0 / .7)); }
 }
 @media (max-width: 900px) {
-  .lesson-page[data-lieu]::after { background-size: cover; background-position: 30% 50%; opacity: .55; }
+  .lesson-page[data-lieu]::after { background-position: 0 0, 0 0, 84% 50%; opacity: .5; }
   #ldev { background: linear-gradient(rgb(8 7 11 / .92) 88%, transparent); }
   /* le retour, la piste et le numéro d'étape tiennent sur une ligne : la consigne et les aides restent visibles */
   .lesson-page > .back { position: relative; z-index: 2; display: block; width: max-content; height: 44px; line-height: 44px; padding-top: 0; padding-bottom: 0; }

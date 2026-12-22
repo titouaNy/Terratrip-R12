@@ -85,6 +85,8 @@ const player = typeof Audio !== 'undefined' && CLIPS.size ? new Audio() : null;
 export const voiceSupported = () => !!(synth || player);
 export const isVoiceOn = () => on && !isMuted();
 export const isSpeaking = () => speaking;
+/** Phrase enregistrée en cours de lecture, pour l'animation (js/soleil.js) : fichier et position en secondes. */
+export const nowPlaying = () => speaking && player && player.src && !player.paused ? { url: player.src, time: player.currentTime } : null;
 export const frenchVoices = () => synth ? synth.getVoices().filter(isFr) : [];
 /** Vrai si l'appareil a des voix mais aucune en français. */
 export const noFrench = () => { if (!synth) return true; const l = synth.getVoices(); return l.length > 0 && !l.some(isFr); };
