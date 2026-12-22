@@ -254,8 +254,8 @@ const activated = () => { const a = typeof navigator !== 'undefined' && navigato
 
 let held = false; // le panneau de questions est ouvert : seule sa réponse est dite
 export function holdVoice(v) { held = !!v; if (held) stopVoice(); }
-/** Vrai si ce texte peut être entendu : phrases enregistrées, ou voix de l'appareil si elle a été choisie. */
-export const canSay = (text) => own() ? partsOf(text).some(({ p }) => hasClip(p)) : !!pickVoice(frenchVoices());
+/** Vrai si ce texte peut être entendu en entier : phrases enregistrées, ou voix de l'appareil si elle a été choisie. */
+export const canSay = (text) => own() ? partsOf(text).every(({ p }) => hasClip(p)) : !!pickVoice(frenchVoices());
 
 /** Termine le morceau en cours puis lit la demande la plus récente. La promesse permet aux démonstrations d'attendre la voix. */
 export function say(text, opts = {}) {

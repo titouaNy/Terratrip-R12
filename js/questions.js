@@ -49,7 +49,7 @@ export function openQuestions(from, start) {
       ${list('À voir aussi', f.voir.map(faq))}`);
     const b = body.querySelector('[data-say]'); if (b) b.onclick = () => isSpeaking() ? stopVoice() : speak(T, true);
     $('.bvq-q').focus({ preventScroll: true });
-    if (isVoiceOn()) speak(T);
+    if (isVoiceOn() && canSay(T)) speak(T);
   };
   const unsure = (near) => {
     const t = near.length ? PAS_SURE : SANS_REPONSE;
