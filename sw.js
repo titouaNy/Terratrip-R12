@@ -3,8 +3,8 @@
 // 1. CORE (l'app et ses images) est mis en cache à l'installation, d'un seul bloc ;
 // 2. les phrases enregistrées de la voix (voix/*.mp3) sont complétées ensuite, fichier par fichier, à chaque ouverture
 //    tant qu'il en manque. En attendant, elles sont lues en ligne, ou restent écrites à l'écran. Elles ont leur propre cache, gardé d'une version à l'autre.
-const VERSION = 'cr12-v27';
-const VOICE = 'cr12-voix-1'; // à changer si les enregistrements sont refaits avec une autre voix
+const VERSION = 'cr12-v28';
+const VOICE = 'cr12-voix-2'; // changer à chaque réenregistrement, même à texte identique
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/fx.css', './css/journee.css', './css/learn.css', './css/simple.css',
   './css/style.css', './css/theme.css', './fonts/atkinson-hyperlegible-next.woff2',
@@ -28,7 +28,7 @@ async function fillVoice(urls) {
   let ok = have.size;
   const worker = async () => {
     for (let url; (url = todo.shift());) {
-      try { const res = await fetch(url); if (res.ok) { await cache.put(url, res); ok++; } } catch { todo.length = 0; /* hors connexion : la suite à la prochaine ouverture */ }
+      try { const res = await fetch(url, { cache: 'reload' }); if (res.ok) { await cache.put(url, res); ok++; } } catch { todo.length = 0; /* hors connexion : la suite à la prochaine ouverture */ }
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
@@ -50,7 +50,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (/\/voix\/\w+\.mp3$/.test(req.url)) { // une phrase ne change jamais : cache d'abord
-    e.respondWith(caches.open(VOICE).then((c) => c.match(req.url).then((hit) => hit || fetch(req.url).then((res) => { if (res.ok) c.put(req.url, res.clone()); return res; }))));
+    e.respondWith(caches.open(VOICE).then((c) => c.match(req.url).then((hit) => hit || fetch(req.url, { cache: 'reload' }).then((res) => { if (res.ok) c.put(req.url, res.clone()); return res; }))));
     return;
   }
   // réseau d'abord (version à jour), cache si hors connexion
