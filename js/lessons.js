@@ -671,7 +671,7 @@ export function runLesson(root, id, go, opts = {}) {
     $('#prev').hidden = !!practice;
     $('#next').disabled = false;
     $('#next').className = ok ? `btn primary${stepDone && L.steps[i] && L.steps[i].t !== 'info' && L.steps[i].t !== 'demo' ? ' nudge' : ''}` : 'btn ghost';
-    $('#next').innerHTML = last ? `Terminer ${icon('check')}` : ok ? 'Suivant →' : 'Passer cette étape →';
+    $('#next').innerHTML = last ? `Terminer ${icon('check')}` : ok ? 'Suivant →' : 'Passer<span class="p-long"> cette étape</span> →';
   };
   // toucher une ligne ou une touche citée la montre sur l'appareil
   $('#step').addEventListener('click', (e) => { const el = e.target.closest('kbd, .keymap > div'); if (!el || e.target.closest('button, a, summary')) return; const ks = keysIn((el.querySelector('dt') || el).textContent); lightKeys(ks); setTimeout(() => lightKeys([]), 1800); });
