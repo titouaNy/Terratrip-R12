@@ -6,7 +6,7 @@ import { applyRun } from './mastery.js';
 import { awardRun } from './xp.js';
 import { icon } from './ui.js';
 import { photoHead } from './art.js';
-import { briefTalk, gapTalk } from './paroles.js';
+import { briefTalk, gapTalk, courage } from './paroles.js';
 import { Run, BAREME, tulipGeometry, ecartTxt } from './sim.js';
 import { mountDevice } from './device-ui.js';
 import { tulipSVG } from './tulip.js';
@@ -67,7 +67,7 @@ export function renderBriefing(root, scn, go) {
       <tr><th>Divers</th><td>P ou Échap : pause · V : vue de la route ou carte · H : jour, coucher, nuit · F : plein écran</td></tr></table>
     </details>
   </section>`;
-  say(briefTalk(scn));
+  say(['erreur-piste', 'etape-complete'].includes(scn.id) ? [briefTalk(scn), courage('avant')] : briefTalk(scn));
   const gs = root.querySelector('#goSimple'); if (gs) gs.onclick = () => root.querySelector('#go').click();
   root.querySelector('#go').onclick = () => {
     const f = (n) => (root.querySelector(`[name="${n}"]:checked`) || {}).value;

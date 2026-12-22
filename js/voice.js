@@ -252,10 +252,16 @@ function run(text, opts) {
 }
 const activated = () => { const a = typeof navigator !== 'undefined' && navigator.userActivation; return a ? a.hasBeenActive : true; };
 
+let held = false; // le panneau de questions est ouvert : seule sa réponse est dite
+export function holdVoice(v) { held = !!v; if (held) stopVoice(); }
+/** Vrai si ce texte peut être entendu en entier : phrases enregistrées, ou voix de l'appareil si elle a été choisie. */
+export const canSay = (text) => own() ? partsOf(text).every(({ p }) => hasClip(p)) : !!pickVoice(frenchVoices());
+
 /** Termine le morceau en cours puis lit la demande la plus récente. La promesse permet aux démonstrations d'attendre la voix. */
 export function say(text, opts = {}) {
   if (!text) return;
   if (!opts.keep) { last = text; lastOpts = { onSeg: opts.onSeg }; if (typeof document !== 'undefined') document.documentElement.classList.toggle('vx-none', own() && !partsOf(text).some(x => hasClip(x.p))); }
+  if (held && !opts.panel) return;
   if (opts.quiet || !voiceSupported() || (!isVoiceOn() && !opts.force)) return;
   if (!activated()) { pending = [text, opts]; return; }
   return run(text, opts);

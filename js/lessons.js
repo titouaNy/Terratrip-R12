@@ -9,7 +9,7 @@ import { mountDevice, KEY_NAMES } from './device-ui.js';
 import { deviceConfig } from './profiles.js';
 import { store } from './storage.js';
 import { say as speak, htmlToText, listenButton } from './voice.js';
-import { hintTalk, quizTalk, doneTalk } from './paroles.js';
+import { hintTalk, quizTalk, doneTalk, courage } from './paroles.js';
 import { award, flushLevelUp, PTS, lessonXp, xpState } from './xp.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -462,6 +462,7 @@ export function runLesson(root, id, go, opts = {}) {
   let i = Math.max(0, Math.min(L.steps.length - 1, Number(opts.start) || 0));
   let stepDone = false;
   let lastFeedback = '';
+  let wins = 0; // exercices réussis, pour varier les félicitations
   let errors = 0; // appuis à effet indésirable dans l'étape en cours
   let t0 = 0; // début de l'étape (séance : chrono)
   const helped = new Set(); // étapes où une aide a été utilisée (indice, « Montre-moi », « Je ne sais pas »)
@@ -517,7 +518,7 @@ export function runLesson(root, id, go, opts = {}) {
       lastFeedback = msg; fb.hidden = false; fb.className = 'feedback';
       fb.innerHTML = `<b>${missed ? 'Presque :' : 'Ce que ton appui a fait :'}</b> ${esc(msg)}${stuck ? ' <button class="linkish" data-redo>Recommencer l’étape</button>' : ''}` + (errors >= 3 && !helped.has(i)
         ? `<p class="help-nudge">${icon('sparkle')} Plusieurs essais sans succès : prends une <button class="linkish" data-hint="1">piste</button>, ou regarde <button class="linkish" data-hint="3">« Montre-moi »</button>. Tu peux aussi <button class="linkish" data-redo>recommencer l’étape</button>.</p>` : '');
-      speak(msg, { keep: true });
+      speak(errors % 3 ? msg : [msg, courage('erreur')], { keep: true }); // un mot gentil au bout de trois essais
       fb.querySelectorAll('[data-hint]').forEach(b => b.onclick = () => openHint(Number(b.dataset.hint)));
       fb.querySelectorAll('[data-redo]').forEach(b => b.onclick = () => showStep());
     }
@@ -623,7 +624,7 @@ export function runLesson(root, id, go, opts = {}) {
       $('#step').querySelectorAll('.choice').forEach(b => b.onclick = () => {
         const c = s.choices[Number(b.dataset.k)];
         b.classList.remove('ok', 'bad'); void b.offsetWidth; b.classList.add(c.ok ? 'ok' : 'bad');
-        speak(quizTalk(c), { keep: true });
+        speak(!c.ok && quizMiss.has(i) ? [quizTalk(c), courage('erreur')] : quizTalk(c), { keep: true });
         $('#why').innerHTML = `${c.ok ? '✓ ' : '✗ '}${esc(c.why)}`;
         if (c.ok) {
           markDone(); sndOk();
@@ -791,7 +792,8 @@ export function runLesson(root, id, go, opts = {}) {
     if (st) { st.innerHTML = practice ? `✓ Réussi en ${secs} s` : '✓ Réussi !'; st.className = 'status ok'; }
     fb.hidden = true;
     sndOk();
-    const narration = speak(practice ? 'Réussi.' : `Bravo, réussi ! ${i < L.steps.length - 1 ? 'Appuie sur Suivant.' : 'Appuie sur Terminer.'}`, { keep: true });
+    const suite = i < L.steps.length - 1 ? 'Appuie sur Suivant.' : 'Appuie sur Terminer.';
+    const narration = speak(practice ? 'Réussi.' : wins++ % 2 ? `Bravo, réussi ! ${suite}` : [courage('bravo'), suite], { keep: true });
     const stamp = document.createElement('div'); stamp.className = 'stamp'; stamp.innerHTML = icon('check'); $('#ldev').appendChild(stamp); setTimeout(() => stamp.remove(), 1900); confetti($('#ldev'));
     const pin = $('#pin'); if (pin) { pin.classList.add('ok'); const sm = pin.querySelector('small'); if (sm) sm.textContent = '✓ Réussi'; }
     if (!results[i]) {

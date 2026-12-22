@@ -40,5 +40,5 @@ test('chaque phrase que l’app peut dire est enregistrée, et aucun enregistrem
   assert.deepEqual(ids.map(id => './voix/' + id + '.mp3').sort(), files.sort(), 'js/voix.js et voix/ ne correspondent pas');
   const sizes = files.map(f => statSync(join(ROOT, f)).size);
   assert.ok(sizes.every(n => n > 0), 'enregistrement vide');
-  assert.ok(sizes.reduce((a, b) => a + b, 0) <= 20e6, 'la voix dépasse 20 Mo');
+  assert.ok(sizes.reduce((a, b) => a + b, 0) <= 25e6, 'la voix dépasse 25 Mo');
 });

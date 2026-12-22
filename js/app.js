@@ -16,12 +16,14 @@ import { icon, ring } from './ui.js';
 import { initFx, transition, enhance, moveNav, heroBanner } from './fx.js';
 import { initXp, xpCard, renderLevel } from './xp.js';
 import { say, resetVoice, listenButton, isVoiceOn, setVoiceOn, onVoice, voiceSupported } from './voice.js';
-import { PITCH, homeTalk } from './paroles.js';
+import { PITCH, PAGES, homeTalk } from './paroles.js';
 import { photoHead } from './art.js';
 import { filmHero, playFilm, playTrack } from './cine.js';
 import { CLIPS } from './voix.js';
 import { startCorner } from './soleil.js';
+import { startVoyage } from './vol.js';
 import { renderBravette, metBravette } from './bravette.js';
+import { openQuestions } from './questions.js';
 import { isSimple, applyDisplay, displayPanel, bindDisplayPanel, nextTextSize, textSize, TEXT_SIZES, onDisplay } from './display.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -46,7 +48,9 @@ document.getElementById('topicons').innerHTML = NAV.filter(n => n[0] === 'histor
 document.getElementById('tabbar').innerHTML = NAV.slice(0, 5).map(n => navLink(n, 'tab', advCls(n[0]))).join('') + navLink(NAV[6], 'tab', 'simple-only');
 function setNav(name) { document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name)); moveNav(); }
 
-function route() { resetVoice(); transition(() => { render(); enhance(root); }); }
+function route() { resetVoice(); transition(() => { render(); welcome(); enhance(root); }); }
+const welcomed = new Set(); // un mot d'accueil par page, une seule fois
+function welcome() { const p = (location.hash || '#/').slice(2).split('/')[0], t = PAGES[p]; if (t) { say(t, { quiet: welcomed.has(p) }); welcomed.add(p); } }
 
 function render() {
   if (cleanup) { try { cleanup(); } catch { /* */ } cleanup = null; }
@@ -178,6 +182,8 @@ function home() {
     <div style="margin-top:1.5rem">${displayPanel()}</div>
     <p class="note" style="margin-top:1.5rem">Outil d’entraînement à l’arrêt. Utiliser un téléphone, un GPS ou un autre équipement pendant le raid dépend du règlement de ton édition. ${esc(BAREME.label)}.</p>
   </section>`;
+  const talk = homeTalk(P.n, P.next ? P.items.indexOf(P.next) : -1, P.items.length, P.next);
+  say(talk, { quiet: talk === greeted }); greeted = talk;
   heroBanner(root);
   bindDisplayPanel(root, home);
   const ib = root.querySelector('#install'); if (ib) ib.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; ib.remove(); };
@@ -393,6 +399,7 @@ function help() {
       <li><span class="how-n" aria-hidden="true">2</span><div><b>Suis les consignes</b><p>La voix lit chaque consigne. Le bouton « Écouter » la répète, et « Voix » en haut de l’écran la coupe. Tu peux revenir en arrière à tout moment.</p></div></li>
       <li><span class="how-n" aria-hidden="true">3</span><div><b>Entraîne-toi sur la piste</b><p>Les exercices « Sur la piste » te font rouler avec le roadbook. En mode guidé, une flèche et la voix te disent quoi faire, au bon moment.</p></div></li>
     </ol>
+    <p>Une question ? Touche le petit soleil en haut de l’écran : Bravette te répond, même sans réseau.</p>
     <p><a class="btn ghost" href="#/bravette">${icon('voice')} Revoir la présentation de Bravette</a></p>
     <p class="small">Rien n’est envoyé sur Internet : ta progression reste sur cet appareil.</p>
   </div>
@@ -450,7 +457,11 @@ const paintSnd = (m) => { sndBtn.innerHTML = icon(m ? 'mute' : 'sound'); sndBtn.
 paintSnd(isMuted()); onMute(paintSnd); sndBtn.onclick = () => setMuted(!isMuted());
 const net = () => document.body.classList.toggle('offline', !navigator.onLine);
 window.addEventListener('online', net); window.addEventListener('offline', net); net();
-startCorner();
+// Bravette : sa place dans la barre, ses voyages vers ce qu'elle montre, et ses questions quand on la touche
+let voyage = null;
+const askHer = (from) => openQuestions(from, voyage && voyage.leaveNow());
+const place = startCorner(askHer);
+voyage = startVoyage(place.el, place.home, askHer);
 // première ouverture : Bravette se présente
 if (!metBravette() && (location.hash || '#/') === '#/') window.history.replaceState(null, '', '#/bravette');
 route();

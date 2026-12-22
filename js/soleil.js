@@ -1,6 +1,6 @@
 // Bravette, la voix qui guide : un soleil en feu qui bouge avec le vrai son.
 // L'analyse se fait sur le fichier de la phrase, sans toucher à sa lecture : l'animation ne peut pas couper la voix.
-import { nowPlaying, isSpeaking, isVoiceOn, onVoice, voiceSupported } from './voice.js';
+import { nowPlaying, isSpeaking, onVoice } from './voice.js';
 import { store } from './storage.js';
 
 export const FPS = 60;
@@ -163,47 +163,46 @@ function tick(now) {
   let alive = false;
   for (const s of suns) {
     if (!s.el.isConnected) { if (!s.keep) { s.free(); suns.delete(s); } continue; }
-    if (s.el.offsetWidth) { s.paint(); alive ||= s.alive && !document.hidden; }
+    if (!s.off && s.el.offsetWidth) { s.paint(); alive ||= s.alive && !document.hidden; }
   }
   // endormi : plus aucune image à calculer jusqu'à la prochaine phrase
   raf = suns.size && (alive || speaking || pulse.awake > .004 || pulse.level > .004) ? requestAnimationFrame(tick) : 0;
 }
 export function wake() { if (!raf && suns.size) { last = performance.now(); raf = requestAnimationFrame(tick); } }
 
-/** Un soleil dans un élément de la page. keep : il reste prêt même détaché. alive : il ondule doucement même en silence. */
-export function addSun(el, { keep = false, alive = false } = {}) {
+/** Un soleil dans un élément de la page. keep : il reste prêt même détaché. alive : il ondule doucement même en silence.
+    mood { level, awake } : son humeur, ajoutée à la voix. s.off : il n'est plus dessiné. */
+export function addSun(el, { keep = false, alive = false, mood = null } = {}) {
   const canvas = document.createElement('canvas');
   el.append(canvas);
   let draw = soleil(canvas);
   el.classList.toggle('no-gl', !draw);
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { draw = soleil(canvas); wake(); });
-  const s = { el, keep, alive, paint() { if (draw) draw(pulse); else el.style.setProperty('--l', pulse.level.toFixed(3)); }, free() { canvas.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); } };
+  const look = () => mood ? { ...pulse, level: Math.max(pulse.level, mood.level), medium: Math.max(pulse.medium, mood.level * .8), awake: Math.max(pulse.awake, mood.awake) } : pulse;
+  const s = { el, keep, alive, off: false, voice: () => pulse.level, paint() { if (draw) draw(look()); else el.style.setProperty('--l', pulse.level.toFixed(3)); }, free() { canvas.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); } };
   suns.add(s); wake();
   return s;
 }
 
-/** Le petit soleil du coin : barre du haut sur téléphone, bas de l'écran sur ordinateur, bandeau de consigne sur la piste. */
-export function startCorner() {
-  if (!voiceSupported()) return;
-  const el = document.createElement('span');
-  el.className = 'soleil'; el.setAttribute('aria-hidden', 'true');
-  const small = matchMedia('(max-width: 760px), (max-height: 600px)');
-  let sleep = 0;
+/** Bravette, toujours là : barre du haut, ou à côté du bouton de la voix pendant la conduite. La toucher ouvre ses questions. */
+export function startCorner(onAsk) {
+  const el = document.createElement('button');
+  el.type = 'button'; el.className = 'soleil'; el.setAttribute('aria-label', 'Poser une question à Bravette'); el.title = 'Pose ta question à Bravette';
+  el.innerHTML = '<span class="soleil-t">Une question ?</span><i class="soleil-q" aria-hidden="true">?</i>';
+  const sun = document.createElement('span'); sun.className = 'soleil-o'; el.append(sun);
+  el.onclick = () => onAsk(el);
   const place = () => {
-    const sim = document.body.classList.contains('in-sim');
-    const vx = sim && document.querySelector('.cd #vx'); // écran de conduite plein cadre : à côté du bouton de la voix
-    const host = sim ? vx?.parentNode || document.querySelector('.cue') : small.matches ? document.querySelector('.topbar') : document.body;
-    el.dataset.lieu = vx ? 'conduite' : sim ? 'piste' : small.matches ? 'barre' : 'coin';
-    if (!host) el.remove(); else if (el.parentNode !== host) { if (vx) vx.before(el); else host.append(el); }
-    el.hidden = !isVoiceOn();
-    if (isSpeaking()) { clearTimeout(sleep); el.classList.add('on'); }
-    else { clearTimeout(sleep); sleep = setTimeout(() => el.classList.remove('on'), 900); }
+    const vx = document.body.classList.contains('in-sim') && document.querySelector('.cd #vx');
+    const host = vx ? vx.parentNode : document.querySelector('.topbar');
+    el.dataset.lieu = vx ? 'conduite' : 'barre';
+    if (el.parentNode !== host) { if (vx) vx.before(el); else host.append(el); }
     wake();
   };
-  place(); addSun(el, { keep: true });
+  place(); const home = addSun(sun, { keep: true });
   document.addEventListener('visibilitychange', wake);
-  onVoice(place); small.addEventListener('change', place); addEventListener('resize', wake);
-  // à chaque changement de page, il reprend sa place
+  onVoice(place); addEventListener('resize', wake);
+  // à chaque changement de page, elle reprend sa place
   new MutationObserver(place).observe(document.getElementById('view'), { childList: true });
+  return { el, home };
 }

@@ -4,7 +4,7 @@
 // 2. les photos de la route (PISTE), 3,5 Mo, à la première ouverture ; sans elles, le simulateur dessine la route ;
 // 3. les phrases enregistrées de la voix (voix/*.mp3) sont complétées ensuite, fichier par fichier, à chaque ouverture
 //    tant qu'il en manque. En attendant, elles sont lues en ligne, ou restent écrites à l'écran. Elles ont leur propre cache, gardé d'une version à l'autre.
-const VERSION = 'cr12-v36';
+const VERSION = 'cr12-v37';
 const VOICE = 'cr12-voix-3'; // changer à chaque réenregistrement, même à texte identique
 const ROUTE = 'cr12-route-1'; // photos de la route du simulateur : changer si une photo change sous le même nom
 const PISTE = [
@@ -17,10 +17,10 @@ const CORE = [
   './css/journee.css', './css/learn.css', './css/simple.css', './css/style.css', './css/theme.css', './fonts/atkinson-hyperlegible-next.woff2',
   './fonts/bricolage-grotesque.woff2', './fonts/imbue.woff2', './js/app.js', './js/arrivee.js', './js/art.js', './js/bravette.js',
   './js/car.js', './js/cine.js', './js/device-ui.js', './js/device.js', './js/display.js', './js/features.js',
-  './js/fx.js', './js/guide.js', './js/icons.js', './js/lessons.js', './js/mastery.js', './js/paroles.js',
-  './js/piste.js', './js/profiles.js', './js/scenarios.js', './js/scene.js', './js/sheets.js', './js/sim.js',
+  './js/faq.js', './js/fx.js', './js/guide.js', './js/icons.js', './js/lessons.js', './js/mastery.js', './js/paroles.js',
+  './js/piste.js', './js/profiles.js', './js/questions.js', './js/scenarios.js', './js/scene.js', './js/sheets.js', './js/sim.js',
   './js/simview.js', './js/soleil.js', './js/sound.js', './js/storage.js', './js/trackview.js', './js/tulip.js',
-  './js/ui.js', './js/voice.js', './js/voix.js', './js/world.js', './js/xp.js', './img/arrivee.webp',
+  './js/ui.js', './js/voice.js', './js/voix.js', './js/vol.js', './js/world.js', './js/xp.js', './img/arrivee.webp',
   './img/auto-bivouac.webp', './img/auto-canyon.webp', './img/auto-piste.webp', './img/banniere.webp', './img/bivouac.webp', './img/canyon.webp',
   './img/capot.webp', './img/copilote.webp', './img/dune.webp', './img/horizon.webp', './img/matin.webp', './img/oasis.webp',
   './img/piste.webp', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg', './icons/maskable-512.png',

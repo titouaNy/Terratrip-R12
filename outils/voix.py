@@ -51,6 +51,9 @@ def words(s):
     s = re.sub(r'(\d+),(\d+)', dec, s)
     s = re.sub(r'\b1 (seconde|minute)', r'une \1', s)
     s = re.sub(r'\bcommencer\b', 'commencé', s, flags=re.I)  # sinon la voix peut dire « commensaire »
+    s = re.sub(r'\bT0(\d)(\d)\b', lambda m: 'T zéro ' + ('zéro ' + n(m[2]) if m[1] == '0' else n(m[1] + m[2])), s)  # télécommandes T008 et T010
+    s = re.sub(r'\bP([12])\b', r'P \1', s)
+    s = re.sub(r'\bAA\b', 'A A', s)
     s = re.sub(r'\brs ?(\d)', r'èr esse \1', s, flags=re.I)
     return re.sub(r'\d+', lambda m: n(m[0]), s)
 
@@ -65,7 +68,7 @@ if NAME.endswith('.wav'):
     import torch
     from qwen_tts import Qwen3TTSModel
     torch.set_num_threads(max(1, 4 // total))
-    tts = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-Base', device_map='cpu', dtype=torch.bfloat16)
+    tts = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-Base', device_map='cpu', dtype=torch.float32)
     model = tts.create_voice_clone_prompt(ref_audio=NAME, ref_text=pathlib.Path(NAME).with_suffix('.txt').read_text(encoding='utf-8').strip())
     SR = 24000
 
@@ -110,6 +113,16 @@ def listen(clips):
     return out
 
 
+def listen_all(batch, clips):
+    out, k = [], 0
+    while k < len(clips):  # par groupes courts : la réécoute tient dans une fenêtre de 30 s
+        j, n = k + 1, len(batch[k][1])
+        while j < len(clips) and n + len(batch[j][1]) < 260:
+            n += len(batch[j][1]); j += 1
+        out += listen(clips[k:j]); k = j
+    return out
+
+
 todo = sorted(((i, t) for i, t in phrases[part - 1::total] if not (OUT / f'{i}.mp3').exists()), key=lambda x: len(x[1]))
 first = set(os.environ.get('DABORD', '').split())  # phrases à enregistrer avant les autres
 todo = [x for x in todo if x[0] in first] + [x for x in todo if x[0] not in first]
@@ -118,10 +131,10 @@ for attempt in range(4):
     again = []
     while todo:
         batch, n = [], 0  # phrases de longueur voisine, dites et réécoutées ensemble
-        while todo and len(batch) < 10 and (not batch or n + len(todo[0][1]) < 260):
+        while todo and len(batch) < 10 and (not batch or n + len(todo[0][1]) < 720):
             n += len(todo[0][1]); batch.append(todo.pop(0))
         clips = [trim(a) for a in speak_all([words(t) for _, t in batch], attempt)]
-        for (i, text), a, heard in zip(batch, clips, listen(clips)):
+        for (i, text), a, heard in zip(batch, clips, listen_all(batch, clips)):
             s = difflib.SequenceMatcher(None, norm(text), norm(heard)).ratio() - (.3 if len(a) / SR > 2.5 + len(text) * .13 else 0)
             if s > best.get(i, -1):
                 best[i] = s; save(i, a)
