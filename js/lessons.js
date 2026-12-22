@@ -385,7 +385,7 @@ export function renderLessonList(root) {
   const xpKeys = xpState().keys;
   const GEN = { Appareil: 'L’appareil', Roadbook: 'Le roadbook', 'Régularité': 'La régularité' };
   const first = LESSONS.find(l => !done[l.id] && !(l.need && l.need(cfg)));
-  root.innerHTML = `<section class="page">${photoHead('dune', 'Leçons', 'Une manipulation à la fois, 3 à 8 minutes chacune. La voix te guide et la touche à regarder s’allume.', `<div class="ph-p"><b>${nAll} sur ${LESSONS.length}</b> terminées<div class="progress"><i style="width:${nAll / LESSONS.length * 100}%"></i></div></div>`)}
+  root.innerHTML = `<section class="page">${photoHead('copilote', 'Leçons', 'Une manipulation à la fois, 3 à 8 minutes chacune. La voix te guide et la touche à regarder s’allume.', `<div class="ph-p"><b>${nAll} sur ${LESSONS.length}</b> terminées<div class="progress"><i style="width:${nAll / LESSONS.length * 100}%"></i></div></div>`)}
     ${Object.entries(groups).map(([g, ls]) => `<section class="gen"><header><h2>${esc(GEN[g] || g)}</h2><p>${ls.filter(l => done[l.id]).length} sur ${ls.length}</p></header><ol>${ls.map(l => {
       const why = l.need ? l.need(cfg) : null, { got, max } = lessonXp(l, xpKeys), pc = done[l.id] ? 100 : Math.round(got / max * 100);
       return `<li class="${done[l.id] ? 'done' : l === first ? 'now' : ''}${why ? ' na' : ''}"><a href="#/lecon/${l.id}"><b>${esc(l.title)}</b><small>${why ? esc(why) : `${l.dur}${done[l.id] ? ', faite' : l === first ? ', à faire maintenant' : ''}`}</small>${done[l.id] ? icon('check') : icon('arrow')}<i class="gen-p"><i style="width:${pc}%"></i></i></a></li>`; }).join('')}</ol></section>`).join('')}</section>`;
