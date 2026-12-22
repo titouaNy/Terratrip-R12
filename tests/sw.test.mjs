@@ -12,23 +12,24 @@ import { CLIPS } from '../js/voix.js';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const src = readFileSync(join(ROOT, 'sw.js'), 'utf8');
 const ctx = { self: { addEventListener() {} } };
-vm.runInNewContext(src + ';this.CORE = CORE;', ctx);
-const { CORE } = ctx;
+vm.runInNewContext(src + ';this.CORE = CORE; this.PISTE = PISTE;', ctx);
+const { CORE, PISTE } = ctx, LISTED = [...CORE, ...PISTE];
 const walk = (d) => readdirSync(join(ROOT, d)).flatMap(f => statSync(join(ROOT, d, f)).isDirectory() ? walk(join(d, f)) : ['./' + join(d, f).replaceAll('\\', '/')]);
 
 test('chaque fichier listé dans sw.js existe', () => {
-  for (const f of CORE) if (f !== './') assert.ok(existsSync(join(ROOT, f)), `absent : ${f}`);
+  for (const f of LISTED) if (f !== './') assert.ok(existsSync(join(ROOT, f)), `absent : ${f}`);
 });
 
 test('chaque fichier de l’app est mis en cache, une seule fois', () => {
   const all = ['js', 'css', 'icons', 'img', 'fonts'].flatMap(walk).filter(f => !/\/LICENSE[\w.-]*$/.test(f));
-  assert.deepEqual(all.filter(f => !CORE.includes(f)), [], 'fichiers oubliés dans sw.js');
-  assert.equal(new Set(CORE).size, CORE.length, 'doublons dans sw.js');
+  assert.deepEqual(all.filter(f => !LISTED.includes(f)), [], 'fichiers oubliés dans sw.js');
+  assert.equal(new Set(LISTED).size, LISTED.length, 'doublons dans sw.js');
 });
 
 test('le premier chargement reste léger', () => {
   const size = CORE.filter(f => f !== './').reduce((n, f) => n + statSync(join(ROOT, f)).size, 0);
   assert.ok(size < 3e6, `CORE trop lourd pour une 4G faible : ${(size / 1e6).toFixed(1)} Mo`);
+  assert.ok(PISTE.reduce((n, f) => n + statSync(join(ROOT, f)).size, 0) < 4e6, 'photos de la route trop lourdes');
 });
 
 test('chaque phrase que l’app peut dire est enregistrée, et aucun enregistrement n’est orphelin', () => {
