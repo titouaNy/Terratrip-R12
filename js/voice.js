@@ -1,5 +1,5 @@
 // Voix qui guide : les consignes sont enregistrées d'avance (dossier voix/), avec la même voix partout et hors connexion.
-// Une phrase non enregistrée est lue par la synthèse vocale de l'appareil. Rien n'est envoyé.
+// La voix de l'appareil ne sert que si elle est sélectionnée ou si la banque est vide.
 import { CLIPS } from './voix.js';
 import { store } from './storage.js';
 import { isMuted, setMuted, onMute, duck } from './sound.js';
@@ -105,6 +105,13 @@ const setSpeaking = (v) => { if (!v && mark) { const m = mark; mark = null; m(-1
 
 // ---------------------------------------------------------------- phrases enregistrées
 const blobs = new Map();
+/** Les MP3 comprennent déjà une respiration. Une distance et sa direction forment une seule annonce. */
+export function pauseMs(part, next, rate = 1) {
+  if (!next) return 0;
+  if (part.seg !== next.seg) return Math.round(235 / rate);
+  if (/^(?:Dans|Prochaine case dans) \d/.test(part.p)) return 0;
+  return Math.round((/[?!]$/.test(part.p) ? 135 : 65) / rate);
+}
 const clip = (s) => { const id = clipId(s); if (!blobs.has(id)) blobs.set(id, fetch(`voix/${id}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch((e) => { blobs.delete(id); throw e; })); return blobs.get(id); };
 /** Joue les phrases à la suite ; une phrase introuvable est passée, le temps de la lire à l'écran. Renvoie -2 si le navigateur attend un geste. */
 async function playClips(parts, my) {
@@ -118,7 +125,8 @@ async function playClips(parts, my) {
     try { await player.play(); } catch (e) { if (my === token && e.name === 'NotAllowedError') return -2; if (my !== token) return -1; continue; }
     await new Promise(r => { player.onended = r; player.onpause = () => { if (my !== token) r(); }; player.onerror = r; });
     if (my !== token) return -1;
-    await new Promise(r => setTimeout(r, parts[i + 1] && parts[i + 1].seg !== parts[i].seg ? 260 : 90));
+    const gap = pauseMs(parts[i], parts[i + 1], player.playbackRate);
+    if (gap) await new Promise(r => setTimeout(r, gap));
     if (my !== token) return -1;
   }
   return -1;
@@ -190,6 +198,7 @@ export function voicePanel() {
         <button type="button" data-vx-on="1" aria-pressed="${isVoiceOn()}"><span>Activée</span><small>Les consignes sont lues</small></button>
         <button type="button" data-vx-on="0" aria-pressed="${!isVoiceOn()}"><span>Coupée</span><small>Tout reste écrit</small></button>
       </div></div>
+    ${player ? '<p class="small">La voix de l’application est générée par IA et enregistrée pour une écoute hors connexion.</p>' : ''}
     <div class="disp-row"><span class="disp-l" id="vxR">Vitesse de la voix</span>
       <div class="disp-seg" role="group" aria-labelledby="vxR">${RATES.map(x => `<button type="button" data-vx-rate="${x.v}" aria-pressed="${x.v === r}"><span>${x.label}</span></button>`).join('')}</div></div>
     ${list.length > (player ? 0 : 1) ? `<div class="disp-row"><label class="disp-l" for="vxV">Choix de la voix</label><select id="vxV" class="disp-sel">${player ? `<option value="">Voix de l’application (conseillée)</option>` : ''}${list.map(v => `<option${v === cur ? ' selected' : ''}>${v.name.replace(/[&<>"]/g, '')}</option>`).join('')}</select></div>` : ''}

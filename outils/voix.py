@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Enregistre les phrases de la voix qui guide : outils/phrases.mjs → voix/*.mp3 et js/voix.js.
+"""Utiliser « python outils/voix.py index » pour le catalogue. La voix actuelle se génère avec copilote.py.
+Générateur historique pour les anciennes voix : outils/phrases.mjs → voix/*.mp3 et js/voix.js.
 
 Deux moteurs, au choix dans VOIX : Qwen3-TTS (par défaut : prend la voix de l'enregistrement « outils/modele.wav », dont le texte
 est dans « outils/modele.txt » ; cette voix a été créée de toutes pièces, elle n'imite personne) ou Supertonic (VOIX=F1 à F5). Chaque phrase est réécoutée par une
@@ -13,7 +14,7 @@ import difflib, json, os, pathlib, re, subprocess, sys, unicodedata
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'voix'
 OUT.mkdir(exist_ok=True)
-phrases = json.loads(subprocess.check_output(['node', str(ROOT / 'outils/phrases.mjs')], text=True))
+phrases = json.loads(subprocess.check_output(['node', str(ROOT / 'outils/phrases.mjs')], encoding='utf-8'))
 
 
 def index():
