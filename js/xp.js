@@ -129,7 +129,7 @@ export function award(key, pts, label, opts = {}) {
   if (!gains.length) return 0;
   store.saveXp(state);
   const up = levelOf(state.total).n > levelOf(before.total).n;
-  if (typeof document !== 'undefined') { if (!opts.silent) showGains(gains); paintChip(); if (up) showLevelUp(levelOf(state.total)); }
+  if (typeof document !== 'undefined') { if (!opts.silent) showGains(gains); paintChip(); if (up) { waiting = levelOf(state.total); flushLevelUp(); } }
   return gains.reduce((a, g) => a + g.pts, 0);
 }
 
@@ -174,6 +174,13 @@ function showGains(gains) {
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 2600);
   }, k * 350));
 }
+/** La fenêtre « Niveau supérieur » attend la fin de la leçon : au milieu, elle recouvrait « Suivant » pendant que la voix disait d'appuyer dessus. */
+let waiting = null;
+export function flushLevelUp() {
+  if (!waiting || document.querySelector('.lesson-page:not([data-t="done"])')) return;
+  const L = waiting; waiting = null; showLevelUp(L);
+}
+if (typeof window !== 'undefined') window.addEventListener('hashchange', () => setTimeout(flushLevelUp, 600));
 function showLevelUp(L) {
   const d = document.createElement('div');
   d.className = 'xp-levelup';

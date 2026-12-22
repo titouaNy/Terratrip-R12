@@ -17,10 +17,9 @@ export const MODEL_CAPS = {
 const pad = (n, w) => String(Math.max(0, Math.floor(n))).padStart(w, '0');
 
 export function fmtDist(v, prec = 2) {
-  const neg = v < 0 ? '-' : '';
   const f = Math.pow(10, prec);
   const a = Math.floor(Math.abs(v) * f + 1e-7) / f; // un compteur tronque, il n'arrondit pas
-  return neg + a.toFixed(prec);
+  return (v < 0 && a > 0 ? '-' : '') + a.toFixed(prec); // jamais « -0,00 »
 }
 
 export function fmtHMS(sec) {

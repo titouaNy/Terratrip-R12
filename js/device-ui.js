@@ -106,7 +106,7 @@ export function mountDevice(el, getDev, opts = {}) {
   const sw = el.querySelector('.tt-switch');
   const keys = [...el.querySelectorAll('.tt-key')];
   const press = (k, down) => {
-    const dev = getDev(); if (!dev) return;
+    const dev = getDev(); if (!dev || (opts.locked && opts.locked())) return; // une démonstration joue : l'appareil est à elle
     const now = performance.now();
     if (down) click();
     if (k === 'SWITCH') { if (down) { dev.toggleSwitch(); opts.onKey && opts.onKey(k); } return; }

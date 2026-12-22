@@ -723,3 +723,20 @@ html:not(.in-sim) .gen a b { color: #fff; } html:not(.in-sim) .gen .now a b { co
 @media (max-width: 760px) { .aff { min-height: 560px; } .aff > img { height: 58%; } .aff::after { background: linear-gradient(rgb(8 7 11 / .45), rgb(8 7 11 / .05) 26%, var(--noir) 57%); } }
 .acte-in { width: min(1200px, calc(100% - 2.8rem)); padding-left: 0; padding-right: 0; } html:not(.in-sim) .sh-more { width: min(1200px, calc(100% - 2.8rem)); padding: 0; } .sh > .sh-in { width: min(1200px, calc(100% - 2.8rem)); max-width: none; padding-left: 0; padding-right: 0; }
 @media (max-width: 760px) { html:not(.in-sim) .step.done-screen { background: linear-gradient(transparent 12%, var(--noir) 48%), url(../img/bivouac.webp) 74% 0 / auto 52% no-repeat; } .step.done-screen .row { width: 100%; } .step.done-screen .row .btn { width: 100%; } .panel-tag { display: none; } }
+
+/* ---------- leçons : le banc et la mémoire à portée, le bouton Suivant toujours visible ---------- */
+#bKm, .b-mem { display: none; }
+@media (min-width: 901px) {
+  html.simple [data-lecon="gel"]:is([data-t="info"], [data-t="task"]) .internal { display: block; }
+  .lesson-text > .nav { position: sticky; bottom: 0; z-index: 5; padding: .8rem 0; background: linear-gradient(transparent, var(--noir) 40%); }
+}
+@media (max-width: 900px), (max-width: 1000px) and (max-height: 520px) and (orientation: landscape) {
+  .lesson-page[data-t="drill"] #ldev { display: none; }
+  html .lesson-page .lesson-dev .bench.card { padding: .3rem .5rem; } .lesson-dev .bench :is(h3, #bInfo) { display: none; }
+  .lesson-dev .bench .row { display: flex; flex-wrap: nowrap; align-items: center; gap: .6rem; margin: 0; } .bench #roll { flex: none; min-width: 7.4rem; min-height: 46px; padding: 0 .7rem; }
+  .bench label { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; font-size: 0; } .bench label b { flex: none; font-size: 1rem; } .bench label b::after { content: " km/h"; font-weight: 400; font-size: .9rem; } .bench #spd { min-width: 0; width: 100%; margin: 0; }
+  #bKm { display: block; flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+  html .lesson-dev .bench .b-mem:not(:empty) { display: block; margin: .3rem .2rem 0; font-size: 1rem; font-weight: 600; color: var(--or2); }
+}
+@media (max-width: 900px) and (orientation: portrait) { .lesson-dev .bench { order: 2; margin-top: -.7rem; } .lesson-text > #step { order: 4; } .lesson-text > #fb { order: 3; font-size: 1rem; } /* un message d'erreur s'affiche sous l'appareil, là où l'on regarde */ }
+@media (max-width: 1000px) and (max-height: 520px) and (orientation: landscape) { html .lesson-page:not(.no-bench) #ldev { --tw: min(44vw, calc((100svh - 172px) * 1.38)); } html .lesson-page[data-lecon="gel"]:not(.no-bench) #ldev { --tw: min(44vw, calc((100svh - 196px) * 1.38)); } html .lesson-page[data-t="drill"] .lesson-grid { grid-template-columns: minmax(0, 1fr); } .lesson-page[data-t="drill"] .lesson-dev { display: none; } html .lesson-page[data-t="drill"] .lesson-text { grid-column: 1; } html .lesson-page[data-t="drill"] .steps { margin-left: 6.6rem; } }
