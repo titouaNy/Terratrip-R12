@@ -224,6 +224,7 @@ export class Run {
   }
 
   trackRoute() {
+    if (this.finished) return; // arrivé : la voiture sort du tracé, ce n'est pas une erreur
     const car = this.car;
     const k = this.map.routeIndexOfEdge.get(car.edge);
     if (k != null && car.dir === 1 && k >= this.nextRi) { // raccourci : cases sautées
@@ -396,6 +397,7 @@ export class Run {
     const navOk = !this.events.some(e => e.cat === 'nav' && e.pen);
     const regOk = !this.sector || cps.every(c => Math.abs(c.delta) <= 30);
     const verdict = this.endWhy !== 'arrivee' ? 'Exercice non terminé' : (total === 0 ? 'Parfait' : (navOk && regOk && total <= 100 ? 'Réussi' : 'À retravailler'));
+    if (verdict === 'Parfait') drop = null;
     return {
       scnId: this.scn.id, title: this.scn.title, mode: this.opts.mode, guided: this.opts.guided, replayFrom: this.replayFrom,
       date: Date.now(), duration: this.t, total, by, verdict, cases, cps, drop,

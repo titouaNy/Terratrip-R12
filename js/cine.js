@@ -41,3 +41,28 @@ export function playFilm(root) {
   };
   requestAnimationFrame(draw);
 }
+
+/** Accueil : une seule piste relie les étapes, du matin au soir. Le tracé suit la place réelle des repères (.jr-n). */
+export function playTrack(root) {
+  const box = root.querySelector('.jour'); if (!box) return;
+  const svg = box.querySelector('.jr-piste'), base = svg.querySelector('.jp-b'), done = svg.querySelector('.jp-d');
+  const draw = () => {
+    if (!box.isConnected) return ro.disconnect();
+    const o = box.getBoundingClientRect();
+    const pts = [...box.querySelectorAll('.jr-n')].map(n => { const r = n.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, li: n.closest('li') }; });
+    if (!pts.length) return;
+    svg.setAttribute('viewBox', `0 0 ${o.width} ${o.height}`);
+    // entre deux parties du programme, la piste fait un lacet de plus
+    const all = [{ x: pts[0].x + 10, y: 0 }];
+    pts.forEach((p, i) => { const q = pts[i - 1]; if (q && p.y - q.y > 190) for (const k of [1, 2]) all.push({ x: (p.x + q.x) / 2 + (k === 1 ? -12 : 12), y: q.y + (p.y - q.y) * k / 3 }); all.push(p); });
+    const path = (list) => list.map((p, i) => { if (!i) return `M${p.x} ${p.y}`; const q = list[i - 1], m = (p.y + q.y) / 2; return `C${q.x} ${m} ${p.x} ${m} ${p.x} ${p.y}`; }).join('');
+    base.setAttribute('d', path(all));
+    const now = all.findIndex(p => p.li && p.li.classList.contains('now'));
+    done.setAttribute('d', path(now < 0 ? all : all.slice(0, now + 1)));
+  };
+  const ro = new ResizeObserver(draw); [box, ...box.querySelectorAll('.jr-in, ol')].forEach(e => ro.observe(e)); draw();
+  if (calm()) return;
+  box.classList.add('wait'); // la partie déjà faite se trace une fois, quand on arrive dessus
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { box.classList.remove('wait'); io.disconnect(); } }, { rootMargin: '0px 0px -35% 0px' });
+  io.observe(box);
+}

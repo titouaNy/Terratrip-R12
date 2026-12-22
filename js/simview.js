@@ -1,14 +1,13 @@
-// Écrans des mises en situation : briefing, simulateur, débriefing.
+// Écrans des mises en situation : briefing et simulateur (l'arrivée est dans arrivee.js).
 import { isSimple } from './display.js';
 import { say, stopVoice, resetVoice, listenButton, isVoiceOn, setVoiceOn, onVoice, voiceSupported } from './voice.js';
 import { createCoach } from './guide.js';
 import { applyRun } from './mastery.js';
 import { awardRun } from './xp.js';
-import { REMEDY, stepLink, LESSONS } from './lessons.js';
 import { icon } from './ui.js';
 import { photoHead } from './art.js';
-import { briefTalk, debriefTalk, gapTalk } from './paroles.js';
-import { Run, BAREME, CATS, tulipGeometry, ecartTxt, fmtS } from './sim.js';
+import { briefTalk, gapTalk } from './paroles.js';
+import { Run, BAREME, tulipGeometry, ecartTxt } from './sim.js';
 import { mountDevice } from './device-ui.js';
 import { tulipSVG } from './tulip.js';
 import { drawTrack } from './trackview.js';
@@ -533,87 +532,4 @@ function clockDial() {
     <circle cx="100" cy="100" r="6" class="hub"/>
     <ellipse cx="80" cy="55" rx="70" ry="38" class="glass"/>
   </svg>`;
-}
-
-// ---------------------------------------------------------------- débriefing
-const vClass = (v) => v === 'Parfait' || v === 'Réussi' ? 'v-good' : v === 'À retravailler' ? 'v-mid' : 'v-bad';
-export function renderDebrief(root, rep, scn, actions) {
-  const cats = Object.entries(CATS).filter(([k]) => k !== 'info');
-  const maxCat = Math.max(1, ...cats.map(([k]) => rep.by[k] || 0));
-  const reached = rep.cases.filter(c => c.reached).length;
-  const cpRows = rep.cps.map(c => `<tr><td>CP${c.cp}</td><td>case ${c.n}</td><td>${fmtS(c.ideal)}</td><td>${fmtS(c.actual)}</td><td class="${Math.abs(c.delta) <= 5 ? 'ok' : c.delta > 0 ? 'late' : 'early'}">${Math.round(c.delta) > 0 ? '+' : ''}${Math.round(c.delta)} s<br><small>${ecartTxt(c.delta)}</small></td><td>${Math.min(BAREME.cp_max, Math.round(Math.abs(c.delta)))}</td></tr>`).join('');
-  const caseRows = rep.cases.map(c => `<tr class="${c.reached ? '' : 'miss'}"><td>${c.n}</td><td>${km(c.total)}</td><td>${c.reached ? (c.t != null ? mmss(c.t) : '—') : 'non atteinte'}</td><td>${c.errM == null ? (c.reached ? 'éteint' : '—') : `${c.errM > 0 ? '+' : ''}${c.errM} m`}</td><td>${c.partialOk == null ? '—' : c.partialOk ? '✓' : '✗'}</td><td>${c.rbSync == null ? '—' : c.rbSync ? '✓' : '✗'}</td><td>${c.announced ? (c.annDist != null ? `${c.annDist} m${c.confirmed ? ' ✓' : ''}` : '✓') : '—'}</td></tr>`).join('');
-  const ev = rep.events.filter(e => e.code !== 'case' || true);
-  root.innerHTML = `
-  <section class="page debrief">
-    <a class="back" href="#/parcours">← Parcours</a>
-    <div class="deb-head">
-      <div><span class="eyebrow">${esc(rep.title)} · ${rep.mode === 'crew' ? 'Équipage' : 'Solo'} · ${rep.guided ? 'Guidé' : 'Examen'}${rep.replayFrom ? ` · rejeu depuis la case ${rep.replayFrom}` : ''}</span>
-      <h1>Débriefing</h1>${listenButton()}<span class="verdict ${vClass(rep.verdict)}">${icon(vClass(rep.verdict) === 'v-good' ? 'check' : 'flag')} ${esc(rep.verdict)}</span></div>
-      <div class="score"><b>${rep.total}</b><span>points de pénalité</span>${rep.xp ? `<a class="xp-pill big" href="#/niveau">+${rep.xp} XP</a>` : ''}</div>
-    </div>
-    <div class="stats">
-      <div class="stat"><span>Cases atteintes</span><b>${reached}/${rep.cases.length}</b></div>
-      <div class="stat"><span>Durée</span><b>${fmtS(rep.duration)}</b></div>
-      ${rep.cps.length ? `<div class="stat"><span>Contrôles</span><b>${rep.cps.length}</b></div><div class="stat"><span>Plus gros écart</span><b>${Math.round(Math.max(...rep.cps.map(c => Math.abs(c.delta))))} s</b></div>` : ''}
-      <div class="stat"><span>Erreurs de navigation</span><b>${rep.events.filter(e => e.cat === 'nav' && e.pen).length}</b></div>
-      <div class="stat"><span>Erreurs de manipulation</span><b>${rep.events.filter(e => e.cat === 'manip' && e.pen).length}</b></div>
-    </div>
-    ${remedyCard(rep)}
-    <p class="note">${esc(BAREME.label)}. ${esc(BAREME.note)}</p>
-    <div class="cols2">
-      <div class="card"><h2>Par domaine</h2>${cats.map(([k, n]) => `<div class="bar"><span>${n}</span><i style="width:${(rep.by[k] || 0) / maxCat * 100}%"></i><b>${rep.by[k] || 0}</b></div>`).join('')}
-        ${rep.announcements ? `<p class="small">Annonces : ${rep.announcements} faites, ${rep.annConfirmed} confirmées par le pilote.</p>` : ''}
-      </div>
-      <div class="card"><h2>${icon('replay')} Rejouer</h2>
-        ${rep.drop ? `<p>Tu as décroché après la <b>case ${rep.drop}</b> : c’est le dernier repère confirmé avant la première erreur.</p><button class="btn primary" data-replay="${rep.drop}">${icon('replay')} Rejouer depuis la case ${rep.drop}</button>` : '<p>Aucun décrochage repéré.</p>'}
-        <div class="row"><select id="repSel">${rep.cases.filter(c => rep.snapshots && Object.values(rep.snapshots).some(s => s.n === c.n)).map(c => `<option value="${c.n}">Case ${c.n} (${km(c.total)} km)</option>`).join('')}</select><button class="btn" id="repAny">Rejouer depuis cette case</button></div>
-        <button class="btn ghost" id="again" style="margin-top:.6rem">Recommencer depuis le départ</button>
-      </div>
-    </div>
-    ${rep.cps.length ? `<div class="card"><h2>Points de contrôle</h2><div class="tbl-wrap"><table class="tbl"><tr><th>Contrôle</th><th>Lieu</th><th>Temps idéal</th><th>Passage</th><th>Écart</th><th>Pts</th></tr>${cpRows}</table></div><p class="small">Écart = temps de passage − temps idéal. Positif : retard. Négatif : avance. Exemple : objectif 12 min, passage en 12 min 25 s → +25 s, soit 25 s de retard.</p></div>` : ''}
-    <div class="card"><h2>Cases du roadbook</h2><div class="tbl-wrap"><table class="tbl"><tr><th>Case</th><th>Roadbook</th><th>Passage</th><th>Écart Terratrip</th><th>Partiel à 0</th><th>Roadbook à jour</th><th>Annonce</th></tr>${caseRows}</table></div>
-      ${errChart(rep)}
-    </div>
-    <div class="card"><h2>Déroulé</h2><ol class="timeline">${ev.map(e => `<li class="c-${e.cat}${e.pen ? ' pen' : ''}"><time>${mmss(e.t)}</time><span class="chip">${esc(CATS[e.cat] || e.cat)}</span> ${esc(e.msg)}${e.pen ? ` <b>+${e.pen}</b>` : ''}</li>`).join('')}</ol></div>
-  </section>`;
-  const todo = [...new Set(rep.events.filter(e => REMEDY[e.code] && e.pen > 0).map(e => REMEDY[e.code].label))].slice(0, 2);
-  say(debriefTalk(rep.verdict, rep.total === 0, todo));
-  root.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => actions.replay(Number(b.dataset.replay)));
-  const rs = root.querySelector('#repAny'); if (rs) rs.onclick = () => actions.replay(Number(root.querySelector('#repSel').value));
-  root.querySelector('#again').onclick = () => actions.again();
-  void scn;
-}
-
-/** « À retravailler » : chaque type d'erreur du parcours renvoie à l'étape de leçon qui l'entraîne. */
-function remedyCard(rep) {
-  const seen = new Map();
-  for (const e of rep.events) {
-    const r = REMEDY[e.code];
-    if (!r || !(e.pen > 0 || e.cat === 'manip')) continue;
-    const key = r.lesson + '|' + r.step;
-    const cur = seen.get(key) || { r, n: 0, pen: 0 };
-    cur.n++; cur.pen += e.pen || 0; seen.set(key, cur);
-  }
-  if (!seen.size) return `<div class="card remedy good"><h2>${icon('check')} Rien de particulier à retravailler</h2><p class="small">Aucune erreur de manipulation ni de navigation pénalisée. Rejoue en mode examen pour confirmer.</p></div>`;
-  const rows = [...seen.values()].sort((a, b) => b.pen - a.pen || b.n - a.n);
-  const lt = (id) => (LESSONS.find(l => l.id === id) || {}).title || id;
-  return `<div class="card remedy"><h2>${icon('target')} À retravailler</h2>
-    <p class="small">Chaque erreur renvoie à l’exercice qui l’entraîne.${(rep.toReview || []).length ? ' Les gestes concernés reviendront aussi dans ta <a href="#/seance">séance du jour</a>.' : ''}</p>
-    <ul class="remedy-list">${rows.map(({ r, n, pen }) => `<li><div><b>${esc(r.label)}</b><small>${n} fois${pen ? ` · ${pen} pts` : ''} · leçon « ${esc(lt(r.lesson))} »</small></div><a class="btn small primary" href="${stepLink(r.lesson, r.step)}">${icon('play')} S’entraîner</a></li>`).join('')}</ul></div>`;
-}
-
-function errChart(rep) {
-  const pts = rep.cases.filter(c => c.errM != null && c.n > 1);
-  if (pts.length < 2) return '';
-  const W = 560, H = 180, P = 34;
-  const maxX = Math.max(...rep.cases.map(c => c.total)) || 1;
-  const maxY = Math.max(60, ...pts.map(c => Math.abs(c.errM)));
-  const x = (v) => P + v / maxX * (W - 2 * P), y = (v) => H / 2 - v / maxY * (H / 2 - 18);
-  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Écart du Terratrip par case">`;
-  s += `<line x1="${P}" y1="${y(0)}" x2="${W - P}" y2="${y(0)}" class="ax"/><text x="4" y="${y(0) + 4}" class="lb">0 m</text><text x="4" y="14" class="lb">+${maxY} m</text><text x="4" y="${H - 4}" class="lb">−${maxY} m</text>`;
-  s += `<polyline class="ln" points="${pts.map(c => `${x(c.total).toFixed(1)},${y(c.errM).toFixed(1)}`).join(' ')}"/>`;
-  for (const c of pts) s += `<circle cx="${x(c.total).toFixed(1)}" cy="${y(c.errM).toFixed(1)}" r="4"/><text x="${x(c.total).toFixed(1)}" y="${(y(c.errM) - 8).toFixed(1)}" class="pl">${c.n}</text>`;
-  s += '</svg>';
-  return `<h3>Écart du Terratrip à chaque case</h3>${s}<p class="small">Ligne qui monte ou descend régulièrement : <b>dérive</b> (étalonnage faux, pneus, pression), l’écart grandit avec les kilomètres → refaire l’étalonnage. Saut brusque puis ligne plate : <b>écart ponctuel</b> (détour, remise à zéro, panne) → un recalage DIS SET sur un repère confirmé suffit.</p>`;
 }

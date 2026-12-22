@@ -1,6 +1,7 @@
 // Copilote R12 : routeur et pages générales.
 import { SCENARIOS, getScenario } from './scenarios.js';
-import { renderBriefing, startSim, renderDebrief } from './simview.js';
+import { renderBriefing, startSim } from './simview.js';
+import { renderDebrief } from './arrivee.js';
 import { renderLessonList, runLesson, LESSONS } from './lessons.js';
 import { renderSheets } from './sheets.js';
 import { store } from './storage.js';
@@ -17,7 +18,7 @@ import { initXp, xpCard, renderLevel } from './xp.js';
 import { say, resetVoice, listenButton, isVoiceOn, setVoiceOn, onVoice, voiceSupported } from './voice.js';
 import { PITCH, homeTalk } from './paroles.js';
 import { photoHead } from './art.js';
-import { filmHero, playFilm } from './cine.js';
+import { filmHero, playFilm, playTrack } from './cine.js';
 import { CLIPS } from './voix.js';
 import { isSimple, applyDisplay, displayPanel, bindDisplayPanel, nextTextSize, textSize, TEXT_SIZES, onDisplay } from './display.js';
 
@@ -70,7 +71,9 @@ function render() {
       setNav('parcours');
       const rep = store.run(a); if (!rep) return go('#/historique');
       const s = getScenario(rep.scnId);
+      const P = programState();
       return renderDebrief(root, rep, s, {
+        next: P.next,
         replay: (n) => go(`#/rejouer/${rep.id}/${n}`),
         again: () => { pendingSim = { id: rep.scnId, opts: { mode: rep.mode, guided: rep.guided, timeScale: store.prefs().timeScale } }; go('#/sim'); },
       });
@@ -180,10 +183,10 @@ function home() {
 // ---------------------------------------------------------------- accueil simple
 // Une seule chose à faire à la fois : la prochaine étape, en grand. Le reste vient après.
 const KIND = { lecon: ['Leçon', 'book'], parcours: ['Sur la piste', 'route'] };
-const ACTS = [ // [photo, titre, phrase, première étape, fin] : une photo par partie du programme
-  ['dune', 'Prendre la piste', 'Le boîtier, ses deux compteurs, puis tes premiers kilomètres.', 0, 3],
-  ['oasis', 'Garder le cap', 'Régler l’appareil, et retrouver ta route après une erreur.', 3, 7],
-  ['bivouac', 'Tenir jusqu’au bout', 'Rouler à la bonne moyenne, puis une étape entière.', 7, 9],
+const ACTS = [ // [photo, moment, titre, première étape, fin] : le programme se lit comme une journée de raid
+  ['matin', 'Le matin', 'Prendre la piste', 0, 3],
+  ['oasis', 'L’après-midi', 'Garder le cap', 3, 7],
+  ['bivouac', 'Le soir', 'Tenir jusqu’au bout', 7, 9],
 ];
 let greeted = ''; // l'accueil n'est lu qu'une fois tant que rien n'a changé
 function simpleHome() {
@@ -211,13 +214,15 @@ function simpleHome() {
 
     ${due.length ? `<a class="sh-rev" href="#/seance"><span class="sh-rev-ic">${icon('replay')}</span><span><b>Révision rapide</b><small>${due.length} geste${due.length > 1 ? 's' : ''} à revoir pour ne pas les oublier, 5 min</small></span>${icon('arrow')}</a>` : ''}
 
-    ${ACTS.map(([img, title, lead, a, b]) => { const its = P.items.slice(a, b), n = its.filter(x => x.done).length; return `<section class="acte acte-${img}">
-      <img src="img/${img}.webp" alt="" loading="lazy" decoding="async">
-      <div class="acte-in">
-        <h2>${title}</h2>
-        <p>${n === its.length ? 'Fait. Tu peux y revenir quand tu veux.' : lead}</p>
-        <ol start="${a + 1}">${its.map((it, k) => `<li class="${it.done ? 'done' : it === next ? 'now' : 'later'}"><a href="${it.href}"${it === next ? ' aria-current="step"' : ''}><span class="ac-n" aria-hidden="true">${it.done ? icon('check') : a + k + 1}</span><span class="ac-t"><b>${esc(it.title)}</b><small>${KIND[it.k][0]}, ${esc(it.dur)}${it.done ? ', fait' : ''}</small></span>${icon('arrow')}</a></li>`).join('')}</ol>
-      </div></section>`; }).join('')}
+    <div class="jour">
+      ${ACTS.map(([img, when, title, a, b]) => `<section class="jr jr-${img}" aria-labelledby="jr-${img}">
+        <img src="img/${img}.webp" alt="" loading="lazy" decoding="async">
+        <div class="jr-in">
+          <h2 id="jr-${img}"><small>${when}</small>${title}</h2>
+          <ol start="${a + 1}">${P.items.slice(a, b).map(it => `<li class="${it.done ? 'done' : it === next ? 'now' : 'later'}"><a href="${it.href}"${it === next ? ' aria-current="step"' : ''}><i class="jr-n" aria-hidden="true">${it.done ? icon('check') : ''}</i><b>${esc(it.title)}</b><small>${KIND[it.k][0]}, ${esc(it.dur)}${it.done ? ', fait' : ''}</small></a></li>`).join('')}</ol>
+        </div></section>`).join('')}
+      <svg class="jr-piste" aria-hidden="true"><path class="jp-b"/><path class="jp-d" pathLength="1"/></svg>
+    </div>
 
     <h2 class="sh-t sh-more">Au garage</h2>
     <div class="sh-in">
@@ -234,7 +239,7 @@ function simpleHome() {
     </div>
   </section>`;
   if (talk !== greeted) { greeted = talk; say(talk); } else say(talk, { quiet: true });
-  playFilm(root);
+  playFilm(root); playTrack(root);
   const ib = root.querySelector('#install'); if (ib) ib.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; ib.remove(); };
 }
 
@@ -268,32 +273,43 @@ function seance() {
 
 // ---------------------------------------------------------------- parcours
 const mapCache = {};
-function miniMap(scn) {
+/** Carte d'un parcours : courbes de niveau, toutes les pistes, et la route du roadbook avec ses cases numérotées. */
+function routeMap(scn) {
   if (mapCache[scn.id]) return mapCache[scn.id];
   const m = buildMap(scn.map);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const e of m.edges) for (const [x, y] of e.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const W = 320, H = 130, pad = 10;
+  const W = 600, H = 400, pad = 56;
   const k = Math.min((W - 2 * pad) / Math.max(1, x1 - x0), (H - 2 * pad) / Math.max(1, y1 - y0));
   const ox = (W - (x1 - x0) * k) / 2, oy = (H - (y1 - y0) * k) / 2;
   const X = (x) => (ox + (x - x0) * k).toFixed(1), Y = (y) => (oy + (y1 - y) * k).toFixed(1);
   const d = (e) => 'M' + e.pts.map(([x, y]) => `${X(x)} ${Y(y)}`).join('L');
-  const all = m.edges.map(d).join('');
-  const main = m.route.edges.map(i => d(m.edges[i])).join('');
-  const cases = m.route.nodes.filter(id => !m.nodes.get(id).nocase).map((id, i, arr) => { const n = m.nodes.get(id); return `<circle style="--i:${i}" class="cs ${i === 0 ? 'start' : i === arr.length - 1 ? 'end' : ''}" cx="${X(n.x)}" cy="${Y(n.y)}" r="${i === 0 || i === arr.length - 1 ? 5.5 : 3.8}"/>`; }).join('');
-  return (mapCache[scn.id] = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="rt0" d="${all}"/><path class="rt1" d="${all}"/><path class="rtm" d="${main}"/><path class="rtg" pathLength="1" d="${main}"/>${cases}</svg>`);
+  const all = m.edges.map(d).join(''), main = m.route.edges.map(i => d(m.edges[i])).join('');
+  // relief : trois collines dessinées à partir du nom du parcours, toujours les mêmes
+  let seed = [...scn.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+  const rnd = () => (seed = (seed * 137 + 29) % 9973) / 9973;
+  const hills = [[.12, .2], [.86, .3], [.5, .95]].map(([hx, hy]) => {
+    const cx = W * hx + rnd() * 60 - 30, cy = H * hy + rnd() * 40 - 20, p1 = rnd() * 6, p2 = rnd() * 6;
+    return Array.from({ length: 7 }, (_, r) => {
+      const R = 24 + r * 27, pts = Array.from({ length: 40 }, (_, a) => { const t = a / 40 * 2 * Math.PI, q = R * (1 + .16 * Math.sin(2 * t + p1) + .09 * Math.sin(3 * t + p2 + r * .2)); return `${(cx + q * 1.35 * Math.cos(t)).toFixed(0)} ${(cy + q * Math.sin(t)).toFixed(0)}`; });
+      return 'M' + pts.join('L') + 'Z';
+    }).join('');
+  }).join('');
+  const nodes = m.route.nodes.filter(id => !m.nodes.get(id).nocase), last = nodes.length - 1;
+  const cases = nodes.map((id, i) => { const n = m.nodes.get(id), x = X(n.x), y = Y(n.y); return i === last ? `<g class="mp-end" transform="translate(${x} ${y})"><circle r="6"/><path d="M0 0V-34"/><path class="mp-flag" d="M0 -34H26L19 -26L26 -18H0Z"/></g>` : `<g class="mp-c${i ? '' : ' mp-start'}" transform="translate(${x} ${y})"><circle r="${i ? 11 : 13}"/><text y="5">${i + 1}</text></g>`; }).join('');
+  return (mapCache[scn.id] = { n: nodes.length, km: (m.route.edges.reduce((a, i) => a + m.edges[i].len, 0) / 1000).toFixed(1).replace('.', ','), svg: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="mp-h" d="${hills}"/><path class="mp-o" d="${all}"/><path class="mp-r" d="${main}"/><path class="mp-g" pathLength="1" d="${main}"/>${cases}</svg>` });
 }
-const LVL = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 };
+const LIGHT = { 'premiers-km': 'matin', etalonnage: 'midi', 'erreur-piste': 'soir', 'etape-complete': 'nuit' }; // la lumière de la carte, de la plus facile à la plus longue
 
 function scenarios() {
   const h = store.history();
   root.innerHTML = `<section class="page">${photoHead('oasis', 'Parcours', 'Prends la piste avec le roadbook et le Terratrip. Rejoue chaque parcours autant que tu veux.')}
-  <div class="affs">${SCENARIOS.map((s, i) => {
+  <div class="cartes">${SCENARIOS.map(s => {
     const runs = h.filter(r => r.scnId === s.id && !r.replayFrom && r.verdict !== 'Exercice non terminé');
-    const best = runs.sort((a, b) => a.total - b.total)[0];
-    const lv = LVL[s.level] || 1;
-    return `<a class="aff" href="#/briefing/${s.id}"><img src="img/${['dune', 'canyon', 'oasis', 'bivouac'][i % 4]}.webp" alt="" loading="lazy" decoding="async"><div class="scn-map">${miniMap(s)}</div>
-      <div class="aff-t"><span class="aff-m">${esc(s.level)}, ${esc(s.duration)}${best ? `<span class="aff-b">${icon('check')} ${best.total} pts</span>` : ''}</span><h2>${esc(s.title)}</h2><p>${esc(s.summary)}</p><span class="aff-go">${best ? 'Rejouer' : 'Préparer le départ'} ${icon('arrow')}</span></div></a>`;
+    const best = runs.sort((a, b) => a.total - b.total)[0], m = routeMap(s);
+    return `<a class="carte" data-light="${LIGHT[s.id] || 'midi'}" href="#/briefing/${s.id}"><div class="mp">${m.svg}</div>
+      <div class="carte-t"><h2>${esc(s.title)}</h2><p class="carte-m">${esc(s.level)}, ${m.km} km, ${m.n} cases, ${esc(s.duration)}</p><p>${esc(s.summary)}</p>
+        <span class="carte-go">${best ? 'Rejouer' : 'Préparer le départ'} ${icon('arrow')}</span>${best ? `<span class="carte-b">Meilleur résultat : ${esc(best.verdict.toLowerCase())}, ${best.total} point${best.total > 1 ? 's' : ''}</span>` : ''}</div></a>`;
   }).join('')}</div></section>`;
 }
 
@@ -404,7 +420,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 applyDisplay();
 initFx();
-initXp(LESSONS);
+initXp(LESSONS, SCENARIOS);
 // bouton « taille du texte » de la barre du haut
 const tsBtn = document.getElementById('tsBtn');
 const paintTs = () => { const t = TEXT_SIZES[textSize() - 1]; tsBtn.innerHTML = `<span aria-hidden="true">A<small>A</small></span>`; tsBtn.title = `Taille du texte : ${t.label.toLowerCase()}. Clique pour changer.`; tsBtn.setAttribute('aria-label', tsBtn.title); tsBtn.dataset.ts = t.n; };

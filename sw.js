@@ -3,18 +3,18 @@
 // 1. CORE (l'app et ses images) est mis en cache à l'installation, d'un seul bloc ;
 // 2. les phrases enregistrées de la voix (voix/*.mp3) sont complétées ensuite, fichier par fichier, à chaque ouverture
 //    tant qu'il en manque. En attendant, elles sont lues en ligne, ou restent écrites à l'écran. Elles ont leur propre cache, gardé d'une version à l'autre.
-const VERSION = 'cr12-v27';
+const VERSION = 'cr12-v28';
 const VOICE = 'cr12-voix-2'; // changer à chaque réenregistrement, même à texte identique
 const CORE = [
-  './', './index.html', './manifest.webmanifest', './css/fx.css', './css/learn.css', './css/simple.css',
+  './', './index.html', './manifest.webmanifest', './css/fx.css', './css/journee.css', './css/learn.css', './css/simple.css',
   './css/style.css', './css/theme.css', './fonts/atkinson-hyperlegible-next.woff2',
-  './fonts/bricolage-grotesque.woff2', './fonts/imbue.woff2', './js/app.js', './js/art.js', './js/car.js',
+  './fonts/bricolage-grotesque.woff2', './fonts/imbue.woff2', './js/app.js', './js/arrivee.js', './js/art.js', './js/car.js',
   './js/cine.js', './js/device-ui.js', './js/device.js', './js/display.js', './js/features.js', './js/fx.js',
   './js/guide.js', './js/icons.js', './js/lessons.js', './js/mastery.js', './js/paroles.js', './js/profiles.js',
   './js/scenarios.js', './js/scene.js', './js/sheets.js', './js/sim.js', './js/simview.js', './js/sound.js',
   './js/storage.js', './js/trackview.js', './js/tulip.js', './js/ui.js', './js/voice.js', './js/voix.js',
   './js/world.js', './js/xp.js', './img/auto-bivouac.webp', './img/auto-canyon.webp', './img/auto-piste.webp',
-  './img/banniere.webp', './img/bivouac.webp', './img/canyon.webp', './img/dune.webp', './img/horizon.webp',
+  './img/banniere.webp', './img/bivouac.webp', './img/canyon.webp', './img/dune.webp', './img/horizon.webp', './img/matin.webp',
   './img/oasis.webp', './img/piste.webp', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg',
   './icons/maskable-512.png',
 ];

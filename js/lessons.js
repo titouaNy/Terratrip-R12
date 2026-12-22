@@ -419,9 +419,9 @@ export function runLesson(root, id, go, opts = {}) {
   const prep = (s) => { preparing = true; try { prepareStep(dev, bench, s); } finally { preparing = false; } };
   const stepKey = (k = i) => `${L.id}:${k}`;
   const shortT = (s) => s.title.replace(/^À toi : (.)/, (_, c) => c.toUpperCase());
-  dev.onEvent(e => { ev.push(e); explain(e); });
+  dev.onEvent(e => { ev.push(e); tick(e); explain(e); });
 
-  root.innerHTML = `<section class="page lesson-page${practice ? ' practice' : ''}">
+  root.innerHTML = `<section class="page lesson-page${practice ? ' practice' : ''}" data-lieu="${esc(L.cat)}">
     <a class="back" href="${practice ? '#/' : '#/lecons'}">← ${practice ? 'Accueil' : 'Leçons'}</a>
     <div class="lesson-grid">
       <div class="lesson-text">
@@ -466,6 +466,17 @@ export function runLesson(root, id, go, opts = {}) {
     }
   }
 
+  // les touches écrites dans la consigne se cochent dans l'ordre ; la prochaine est entourée sur l'appareil
+  let cited = [], citedAt = 0;
+  const paintCited = () => {
+    cited.forEach((c, k) => { c.el.classList.toggle('fait', k < citedAt); c.el.classList.toggle('apres', k > citedAt); });
+    lightKeys(cited[citedAt] && !stepDone ? [cited[citedAt].key] : []);
+  };
+  function tick(e) {
+    if (e.type !== 'key' || preparing || stepDone || !cited[citedAt] || cited[citedAt].key !== e.key) return;
+    citedAt++; paintCited();
+  }
+
   const doneSteps = new Set(); // étapes validées dans cette session
   let token = 0; // change à chaque affichage d'étape : annule une démonstration en cours
   let playing = false; // une séquence (démonstration, « Montre-moi ») joue sur l'appareil
@@ -474,7 +485,7 @@ export function runLesson(root, id, go, opts = {}) {
   const paintSteps = () => root.querySelectorAll('#steps li').forEach((li, k) => {
     li.classList.toggle('cur', k === i); li.classList.toggle('ok', doneSteps.has(k)); li.classList.toggle('ko', results[k] === 'ko'); li.classList.remove('past');
   });
-  const markDone = () => { stepDone = true; doneSteps.add(i); paintSteps(); updNav(); };
+  const markDone = () => { stepDone = true; if (cited.length) { citedAt = cited.length; paintCited(); } doneSteps.add(i); paintSteps(); updNav(); };
 
   // indices progressifs : 1 = une piste, 2 = la solution, 3 = « Montre-moi » sur l'appareil
   const openHint = (lv, quiet) => {
@@ -496,7 +507,7 @@ export function runLesson(root, id, go, opts = {}) {
     box.querySelectorAll('.reading').forEach(e => e.classList.remove('reading'));
     const el = k > 0 ? box.querySelector(`[data-seg="${k - 1}"]`) : null;
     box.classList.toggle('follow', !!el);
-    if (!el) return lightKeys([]);
+    if (!el) return paintCited();
     el.classList.add('reading');
     lightKeys(L.steps[i] && L.steps[i].t === 'quiz' ? [] : keysIn((el.querySelector('dt') || el).textContent));
     el.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); // les marges de défilement laissent voir l'appareil
@@ -520,7 +531,8 @@ export function runLesson(root, id, go, opts = {}) {
     const sg = segments(s.t === 'quiz' ? `<p class="q">${esc(s.q)}</p>` : s.html);
     const usesBench = s.t !== 'info' && s.t !== 'quiz' && s.t !== 'drill' && (bench.stopAt != null || bench.rolling || bench.armOnClear || bench.armOnDir || (s.seq || []).some(x => x.roll) || /banc|roule/i.test(s.html || ''));
     const page = $('.lesson-page'); page.dataset.t = na ? 'info' : s.t; page.classList.toggle('no-bench', !usesBench);
-    let h = `<span class="step-n">${practice ? `Geste ${i + 1} sur ${L.steps.length}` : `Étape ${i + 1} sur ${L.steps.length}`}${doneSteps.has(i) ? ' · <span class="ok-t">déjà validée</span>' : ''}</span><h2>${esc(practice ? s.title.replace(/^À toi : (.)/, (_, c) => c.toUpperCase()) : s.title)}</h2>${listenButton()}`;
+    const isTask = s.t === 'task' && !na;
+    let h = `<span class="step-n">${practice ? `Geste ${i + 1} sur ${L.steps.length}` : `Étape ${i + 1} sur ${L.steps.length}`}${doneSteps.has(i) ? ' · <span class="ok-t">déjà validée</span>' : ''}</span><h2>${esc(shortT(s))}</h2>${isTask && !practice ? '' : listenButton()}`;
     if (na) { h += `${sg.html}<p class="warn-t">${esc(na)}</p>`; }
     else if (practice && s.t === 'task') {
       h += `<p class="brief">${esc(s.brief || '')}</p><p class="status" id="status">À toi de jouer… <span class="timer" id="timer">0 s</span></p>
@@ -531,7 +543,7 @@ export function runLesson(root, id, go, opts = {}) {
     else if (s.t === 'task') {
       h += `<div class="mission"><span class="m-l">${icon('target')} Ta mission</span>${sg.html}</div><div class="expect"><span class="m-l">${icon('check')} Réussi quand l’écran montre</span><span class="exp-v">${esc(s.expect)}</span></div>
         <div class="hints" id="hintBox"><span class="small">Besoin d’aide ?</span>
-          ${s.clue ? '<button class="btn ghost small" data-hint="1">💡 Une piste</button>' : ''}<button class="btn ghost small" data-hint="2">La solution</button>${s.show ? '<button class="btn ghost small" data-hint="3">▶ Montre-moi</button>' : ''}
+          ${s.show ? '<button class="btn ghost small" data-hint="3">Montre-moi</button>' : ''}${s.clue ? '<button class="btn ghost small" data-hint="1">Une piste</button>' : ''}<button class="btn ghost small" data-hint="2">La solution</button>${listenButton()}
           ${s.clue ? `<p class="hint-l" data-l="1" hidden><b>Piste :</b> ${esc(s.clue)}</p>` : ''}<p class="hint-l" data-l="2" hidden><b>Solution :</b> ${s.hint}</p></div>
         <p class="demo-say" id="say"></p><p class="status" id="status">À toi de jouer sur l’appareil…</p>`;
     }
@@ -539,7 +551,8 @@ export function runLesson(root, id, go, opts = {}) {
       h += `${sg.html}<div class="choices">${s.choices.map((c, k) => `<button class="choice" data-k="${k}" data-seg="${k + 1}"><i>${k + 1}</i><span>${esc(c.t)}</span></button>`).join('')}</div><p class="why" id="why"></p>`;
     } else if (s.t === 'drill') { h += sg.html + '<div id="drill"></div>'; }
     $('#step').innerHTML = h;
-    const pin = $('#pin'), isTask = s.t === 'task' && !na;
+    cited = isTask && !practice ? [...$('#step').querySelectorAll('.mission kbd')].map(el => ({ el, key: keysIn(el.textContent)[0] })).filter(c => c.key) : []; citedAt = 0; paintCited();
+    const pin = $('#pin');
     pin.hidden = !isTask;
     if (isTask) { pin.className = 'mission-pin'; pin.innerHTML = `${icon('target')}<span><small>${practice ? `Geste ${i + 1}/${L.steps.length}` : `Ta mission · étape ${i + 1}/${L.steps.length}`}</small>${esc(s.brief || shortT(s))}</span>`; }
     const stEl = $('#step'); stEl.classList.remove('swap'); void stEl.offsetWidth; stEl.classList.add('swap');
@@ -694,7 +707,7 @@ export function runLesson(root, id, go, opts = {}) {
     $('#next').innerHTML = last ? `Terminer ${icon('check')}` : ok ? 'Suivant →' : 'Passer<span class="p-long"> cette étape</span> →';
   };
   // toucher une ligne ou une touche citée la montre sur l'appareil
-  $('#step').addEventListener('click', (e) => { const el = e.target.closest('kbd, .keymap > div'); if (!el || e.target.closest('button, a, summary')) return; const ks = keysIn((el.querySelector('dt') || el).textContent); lightKeys(ks); setTimeout(() => lightKeys([]), 1800); });
+  $('#step').addEventListener('click', (e) => { const el = e.target.closest('kbd, .keymap > div'); if (!el || e.target.closest('button, a, summary')) return; const ks = keysIn((el.querySelector('dt') || el).textContent); lightKeys(ks); setTimeout(paintCited, 1800); });
   $('#prev').onclick = () => beats && beat > 0 ? showBeat(beat - 1) : goStep(i - 1);
   $('#redo').onclick = () => showStep();
   $('#next').onclick = () => {
