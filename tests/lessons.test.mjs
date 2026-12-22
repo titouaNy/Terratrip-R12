@@ -200,3 +200,14 @@ test('case 7 : CLR du bas avant la fin du roulage reste une erreur', () => {
   assert.equal(t.expected({ type: 'key', key: 'ENTER' }, { done: false }), false); assert.equal(t.early(), true);
   assert.equal(t.expected({ type: 'key', key: 'ENTER' }, { done: true }), true); assert.equal(t.early(), false);
 });
+
+test('écran à lire : la touche présentée répond, même après avoir coupé l’appareil ou déjà changé d’écran', async () => {
+  const { readyFor } = await import('../js/lessons.js');
+  for (const avant of [d => d.setSwitch(false), d => d.setMode('TSD'), () => {}]) {
+    const d = newDev(); avant(d); readyFor(d, ['TSD']);
+    assert.ok(d.on); assert.equal(d.mode, 'DIS');
+    d.keyDown('TSD', 0); d.keyUp('TSD', 50);
+    assert.equal(d.screenId(), 'TSD1');
+  }
+  const d = newDev(); d.setSwitch(false); readyFor(d, ['SWITCH']); assert.equal(d.on, false);
+});

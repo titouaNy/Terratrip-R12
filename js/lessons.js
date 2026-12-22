@@ -52,6 +52,14 @@ const cycle = (items) => `<p class="cycle">${items.map(x => `<span>${x}</span>`)
 const retiens = (h) => `<p class="retiens"><b>À retenir</b>${h}</p>`;
 const piege = (h) => `<p class="piege"><b>Piège</b>${h}</p>`;
 const more = (h) => `<details class="more"><summary>Pour aller plus loin</summary>${h}</details>`;
+/** Étape à lire : l'appareil reste libre. Il est toujours allumé, et la touche présentée a un effet visible dès le premier appui. */
+export function readyFor(dev, list = []) {
+  if (list.includes('SWITCH')) return;
+  dev.setSwitch(true);
+  const k = list[0];
+  if ((k === 'TIME' || k === 'TSD') && dev.mode === k) dev.setMode('DIS');
+  if (list.length === 1 && (k === 'CLR' || k === 'ENTER')) { dev.setMode('DIS'); dev.total = dev.total || 12.4; dev.inter = dev.inter || 0.65; }
+}
 /** Vrai si l'appareil a été coupé au moins 5 s (temps simulé) puis rallumé. */
 export const powerCycled = (ev) => { let off = null; for (const e of ev) { if (e.type === 'power_off') off = e; else if (e.type === 'power_on' && off && e.simT - off.simT >= 5) return true; } return false; };
 const ensureC2 = (d, v) => { if (Math.abs(d.cal[1] - v) > 3) d.cal[1] = v; d.calSel = 1; };
@@ -500,8 +508,21 @@ export function runLesson(root, id, go, opts = {}) {
   const ui = mountDevice($('#ldev'), () => dev, { locked: () => playing || showing });
   const fb = $('#fb');
 
+  /** Étape à lire : un appui sans effet dit pourquoi, au lieu de laisser croire à une touche en panne. */
+  function tell(e) {
+    if (e.type === 'key' || e.type === 'power_on') {
+      fb.hidden = !(e.key === e.mode && ['DIS', 'TIME'].includes(e.key)); fb.className = 'feedback';
+      if (!fb.hidden) fb.textContent = `Tu es déjà sur l’écran ${e.key}.`;
+      return;
+    }
+    const msg = e.type === 'noop' ? NOOP[e.why] : e.type === 'power_off' ? NOOP.off : '';
+    if (!msg) return;
+    fb.hidden = false; fb.className = 'feedback'; fb.textContent = msg;
+    if (e.type === 'noop') speak(msg, { keep: true });
+  }
   function explain(e) {
     const s = L.steps[i];
+    if (s && s.t !== 'task' && !practice && !playing && !preparing) return tell(e);
     if (!s || s.t !== 'task' || stepDone || playing || showing || preparing) return;
     const good = track.expected(e, bench), missed = s.miss ? s.miss(e, { dev, bench, ev }) : '';
     let msg = '';
@@ -585,7 +606,7 @@ export function runLesson(root, id, go, opts = {}) {
     $('#step').classList.remove('done-screen');
     root.querySelectorAll('.tt-key.down').forEach(b => b.classList.remove('down'));
     const na = (s.need && s.need(cfg)) || (s.t === 'task' && lessonNA);
-    preparing = true; try { prepareStep(dev, bench, s, !na); } finally { preparing = false; }
+    preparing = true; try { if (s.t === 'info' || s.t === 'quiz') readyFor(dev); prepareStep(dev, bench, s, !na); } finally { preparing = false; }
     bench.speed = Number($('#spd').value);
     ev = []; // les événements de la préparation ne comptent pas
     const sg = segments(s.t === 'quiz' ? `<p class="q">${esc(s.q)}</p>` : s.html);
@@ -657,14 +678,16 @@ export function runLesson(root, id, go, opts = {}) {
     box.querySelectorAll('.beat').forEach(e => e.classList.remove('beat'));
     const el = box.querySelector(`[data-seg="${k}"]`); if (el) el.classList.add('beat');
     box.classList.toggle('last', k === beats - 1);
-    lightKeys(el ? keysIn((el.querySelector('dt') || el).textContent) : []);
+    const lit = el ? keysIn((el.querySelector('dt') || el).textContent) : [];
+    lightKeys(lit); fb.hidden = true;
+    preparing = true; try { readyFor(dev, lit); } finally { preparing = false; }
     const li = root.querySelector('#steps li.cur'); if (li) li.style.setProperty('--p', `${(k + 1) / beats * 100}%`);
     const n = $('#beatN'); if (n) n.textContent = `${k + 1} sur ${beats}`;
     const T = stepSpeech(s); speak(k ? [T[k + 1]] : T.slice(0, 2), { quiet });
     if (k === beats - 1) markDone(); else { updNav(); $('#next').className = 'btn primary'; $('#next').textContent = 'Suivant →'; }
     $('#prev').disabled = i === 0 && k === 0;
   };
-  const allBeats = () => { beats = 0; beat = -1; $('#step').classList.remove('beats'); lightKeys([]); markDone(); };
+  const allBeats = () => { readyFor(dev); beats = 0; beat = -1; $('#step').classList.remove('beats'); lightKeys([]); markDone(); };
   const goStep = (k) => { if (k < 0 || k >= L.steps.length) return; i = k; window.scrollTo({ top: 0, behavior: 'instant' }); showStep(); }; // chaque étape commence en haut : sinon la question ou le bouton Rouler restent cachés
 
   // Rejoue une séquence de touches sur l'appareil. Annulée dès qu'on change d'étape.
