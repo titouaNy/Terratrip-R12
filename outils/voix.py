@@ -50,6 +50,10 @@ def words(s):
         return f"{n(a)} virgule {' '.join(['zéro'] * (len(b) - len(b.lstrip('0'))) + ([n(b.lstrip('0'))] if b.lstrip('0') else []))}"
     s = re.sub(r'(\d+),(\d+)', dec, s)
     s = re.sub(r'\b1 (seconde|minute)', r'une \1', s)
+    s = re.sub(r'\b([2-6])1 (secondes|minutes)\b', lambda m: n(m[1] + '0') + ' et une ' + m[2], s)
+    s = re.sub(r'^Case (\d+) passée\.', r'La case \1 est passée.', s)  # « Case » en tête d'une phrase très courte est dit « kèze »
+    s = re.sub(r'^Case (\d+), arrêt\.', r'À la case \1, arrêt.', s)
+    s = re.sub(r'^Parfait\.$', "C'est parfait.", s)
     s = re.sub(r'\bcommencer\b', 'commencé', s, flags=re.I)  # sinon la voix peut dire « commensaire »
     s = re.sub(r'\bT0(\d)(\d)\b', lambda m: 'T zéro ' + ('zéro ' + n(m[2]) if m[1] == '0' else n(m[1] + m[2])), s)  # télécommandes T008 et T010
     s = re.sub(r'\bP([12])\b', r'P \1', s)
