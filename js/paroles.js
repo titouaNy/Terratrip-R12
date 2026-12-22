@@ -5,6 +5,13 @@ import { SCENARIOS } from './scenarios.js';
 
 import { htmlToText, chunks, flow, speakable } from './voice.js';
 
+/** Présentation de la coach, à la première ouverture (js/bravette.js). */
+export const INTRO = [
+  'Bonjour, je suis Bravette, ta coach pour le raid.',
+  'Je vais t’accompagner pas à pas pour apprendre à te servir du Terratrip et à lire un roadbook.',
+  'Prends ton temps, tu peux me réécouter autant de fois que tu veux.',
+  'Quand tu es prêt, appuie sur Commencer, et on y va ensemble.',
+];
 export const PITCH = {
   'prise-en-main': 'Découvrir les touches et les deux écrans du Terratrip.',
   'total-partiel': 'Comprendre les deux compteurs : le total et le partiel.',
@@ -30,7 +37,7 @@ export const gapTalk = (d) => { const r = Math.round(d), a = Math.abs(r), s = r 
 
 /** Textes fixes de l'app, dits par blocs entiers ; ceux de la piste sont relevés en plus en jouant les parcours (outils/phrases.mjs). */
 export function fixedTexts() {
-  const T = ['Voix activée. Je te guide.', 'Voilà ma voix. Je te guide pendant les leçons et sur la piste.', 'Réussi.', 'Bravo, réussi ! Appuie sur Suivant.', 'Bravo, réussi ! Appuie sur Terminer.', 'À toi maintenant. L’étape repart de zéro.', 'Besoin d’aide ? Appuie sur Une piste, ou sur Montre-moi.', doneTalk(null), ...Object.values(EFFECTS), ...Object.values(NOOP)];
+  const T = [...INTRO, 'Voix activée. Je te guide.', 'Voilà ma voix. Je te guide pendant les leçons et sur la piste.', 'Réussi.', 'Bravo, réussi ! Appuie sur Suivant.', 'Bravo, réussi ! Appuie sur Terminer.', 'À toi maintenant. L’étape repart de zéro.', 'Besoin d’aide ? Appuie sur Une piste, ou sur Montre-moi.', doneTalk(null), ...Object.values(EFFECTS), ...Object.values(NOOP)];
   const items = [...LESSONS, ...SCENARIOS].filter(x => PITCH[x.id]);
   for (const [id] of Object.entries(PITCH)) { const i = Object.keys(PITCH).indexOf(id), x = items.find(y => y.id === id); T.push(homeTalk(1, i, 9, x)); if (!i) T.push(homeTalk(0, i, 9, x)); }
   T.push(homeTalk(9, -1, 9, null));

@@ -20,6 +20,8 @@ import { PITCH, homeTalk } from './paroles.js';
 import { photoHead } from './art.js';
 import { filmHero, playFilm, playTrack } from './cine.js';
 import { CLIPS } from './voix.js';
+import { startCorner } from './soleil.js';
+import { renderBravette, metBravette } from './bravette.js';
 import { isSimple, applyDisplay, displayPanel, bindDisplayPanel, nextTextSize, textSize, TEXT_SIZES, onDisplay } from './display.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -55,6 +57,7 @@ function render() {
   window.scrollTo(0, 0);
   switch (page) {
     case '': case undefined: setNav('home'); return home();
+    case 'bravette': { setNav('home'); const P = programState(); cleanup = renderBravette(root, go, P.n || !P.next ? '#/' : P.next.href); return; }
     case 'lecons': setNav('lecons'); return renderLessonList(root);
     case 'lecon': setNav('lecons'); cleanup = runLesson(root, a, go, { start: b }); return;
     case 'seance': setNav('home'); return seance();
@@ -390,6 +393,7 @@ function help() {
       <li><span class="how-n" aria-hidden="true">2</span><div><b>Suis les consignes</b><p>La voix lit chaque consigne. Le bouton « Écouter » la répète, et « Voix » en haut de l’écran la coupe. Tu peux revenir en arrière à tout moment.</p></div></li>
       <li><span class="how-n" aria-hidden="true">3</span><div><b>Entraîne-toi sur la piste</b><p>Les exercices « Sur la piste » te font rouler avec le roadbook. En mode guidé, une flèche et la voix te disent quoi faire, au bon moment.</p></div></li>
     </ol>
+    <p><a class="btn ghost" href="#/bravette">${icon('voice')} Revoir la présentation de Bravette</a></p>
     <p class="small">Rien n’est envoyé sur Internet : ta progression reste sur cet appareil.</p>
   </div>
   ${displayPanel()}
@@ -446,4 +450,7 @@ const paintSnd = (m) => { sndBtn.innerHTML = icon(m ? 'mute' : 'sound'); sndBtn.
 paintSnd(isMuted()); onMute(paintSnd); sndBtn.onclick = () => setMuted(!isMuted());
 const net = () => document.body.classList.toggle('offline', !navigator.onLine);
 window.addEventListener('online', net); window.addEventListener('offline', net); net();
+startCorner();
+// première ouverture : Bravette se présente
+if (!metBravette() && (location.hash || '#/') === '#/') window.history.replaceState(null, '', '#/bravette');
 route();
