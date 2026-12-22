@@ -36,6 +36,8 @@ export function setMuted(m) {
   if (master) master.gain.setTargetAtTime(m ? 0 : 0.7, ac.currentTime, 0.05);
   listeners.forEach(fn => fn(m));
 }
+/** Baisse les autres sons pendant que la voix parle. */
+export function duck(on) { if (master && !muted) master.gain.setTargetAtTime(on ? 0.22 : 0.7, ac.currentTime, on ? 0.08 : 0.3); }
 export const onMute = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 /** Moteur et graviers : réglables à part des autres sons. */

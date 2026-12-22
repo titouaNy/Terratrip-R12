@@ -29,7 +29,7 @@ html.simple .lead { color: #e8dfcb; }
 /* ---------- bouton « taille du texte » de la barre du haut ---------- */
 .ts-btn { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .05); color: var(--txt); cursor: pointer;
   box-shadow: inset 0 0 0 1px rgba(255, 236, 200, .1); transition: color .2s, background .2s; font: 700 1.05rem/1 var(--font); flex: none; }
-.ts-btn:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+.ts-btn:hover { color: var(--strong); background: rgb(var(--hl) / .1); }
 .ts-btn small { font-size: .68em; margin-left: 1px; }
 .ts-btn[data-ts="2"], .ts-btn[data-ts="3"] { color: var(--yellow2); box-shadow: inset 0 0 0 1px rgba(244, 194, 13, .4); }
 @media (max-width: 760px) { .ts-btn { width: 42px; height: 42px; } }
@@ -37,7 +37,7 @@ html.simple .lead { color: #e8dfcb; }
 /* ================================================================ accueil simple */
 .sh { max-width: 880px; }
 .sh-hero { position: relative; border-radius: 24px; overflow: hidden; min-height: clamp(210px, 34vw, 330px); display: flex; align-items: flex-end; isolation: isolate;
-  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 236, 200, .08); }
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgb(var(--hl) / .08); }
 .sh-hero { background: radial-gradient(120% 140% at 80% 30%, #4a2410, #1a120c 55%, #120e0b); }
 .sh-hero img { position: absolute; top: 0; right: 0; width: 64%; height: 100%; object-fit: cover; object-position: 50% 60%; z-index: -2; }
 .sh-hero::before { content: ""; position: absolute; inset: 0; z-index: -1;

@@ -29,6 +29,9 @@ const P = {
   download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
   sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
   mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
+  voice: '<circle cx="9" cy="8" r="3.6"/><path d="M2.8 20c.5-3.8 3-5.8 6.2-5.8s5.7 2 6.2 5.8"/><path d="M16 5.5a4.5 4.5 0 0 1 0 5M19 3.5a8 8 0 0 1 0 9"/>',
+  novoice: '<circle cx="9" cy="8" r="3.6"/><path d="M2.8 20c.5-3.8 3-5.8 6.2-5.8s5.7 2 6.2 5.8"/><path d="m16.5 6 4.5 4.5M21 6l-4.5 4.5"/>',
+  menu: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
   piston: '<rect x="6.5" y="3" width="11" height="8" rx="1.6"/><path d="M6.5 6h11M6.5 8.5h11M10.5 11l-1.2 6.5M13.5 11l1.2 6.5"/><circle cx="12" cy="18.8" r="2.2"/>',
 };
 

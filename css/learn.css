@@ -4,13 +4,13 @@
 .step { line-height: 1.6; }
 .step h2 { font-size: 1.35rem; line-height: 1.25; margin-bottom: .7rem; }
 .step p { margin: .55rem 0; }
-.lead-in { font-size: 1.12rem; font-weight: 600; color: #fff; line-height: 1.5; margin: .2rem 0 .9rem !important; }
+.lead-in { font-size: 1.12rem; font-weight: 600; color: var(--strong); line-height: 1.5; margin: .2rem 0 .9rem !important; }
 .step .sub { font: 700 .78rem var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 1rem 0 .4rem !important; }
 
 /* touche (ou situation) → effet */
 .keymap { display: grid; gap: .45rem; margin: .8rem 0; }
 .keymap > div { display: grid; grid-template-columns: minmax(8.5rem, 30%) 1fr; gap: .9rem; align-items: start; padding: .6rem .8rem; border-radius: 12px; background: rgba(255, 255, 255, .035); box-shadow: inset 0 0 0 1px var(--line); }
-.keymap dt { font-weight: 700; color: #fff; line-height: 1.4; }
+.keymap dt { font-weight: 700; color: var(--strong); line-height: 1.4; }
 .keymap dt small { display: block; font-weight: 500; color: var(--muted); font-size: .8rem; margin-top: .15rem; }
 .keymap dd { margin: 0; color: var(--txt); line-height: 1.5; }
 .keymap kbd { font-size: .85em; }
@@ -48,7 +48,7 @@
 .more > :last-child { padding-bottom: .7rem; }
 
 /* exercice « À toi » : la mission et le résultat attendu */
-.mission { position: relative; padding: .8rem 1rem; border-radius: 14px; background: linear-gradient(135deg, rgba(244, 194, 13, .13), rgba(244, 194, 13, .04)); box-shadow: inset 0 0 0 1px rgba(244, 194, 13, .35); font-size: 1.06rem; color: #fff; }
+.mission { position: relative; padding: .8rem 1rem; border-radius: 14px; background: linear-gradient(135deg, rgba(244, 194, 13, .13), rgba(244, 194, 13, .04)); box-shadow: inset 0 0 0 1px rgba(244, 194, 13, .35); font-size: 1.06rem; color: var(--strong); }
 .mission p { margin: .3rem 0; }
 .mission p.small { color: var(--muted); font-size: .9rem; }
 .mission ol { margin: .4rem 0; padding-left: 1.3rem; display: grid; gap: .3rem; }
@@ -70,7 +70,7 @@
 }
 
 /* ---------------------------------------------------------------- expérience et niveaux */
-.xp-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.xp-bar { display: block; height: 6px; border-radius: 3px; background: rgb(var(--hl) / .1); overflow: hidden; }
 .xp-bar > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--yellow), var(--gold)); transition: width .7s cubic-bezier(.2, .8, .2, 1); }
 .xp-bar.big { height: 10px; border-radius: 5px; margin: .5rem 0 .4rem; }
 
@@ -96,7 +96,7 @@
 .xp-card .small { margin: 0; }
 a.xp-card:hover { box-shadow: inset 0 0 0 1px rgba(244, 194, 13, .4), var(--shadow); }
 .xp-badge { width: 4.2rem; height: 4.2rem; border-radius: 50%; display: grid; place-items: center; font: 800 1.9rem var(--cond); color: #1b1408; background: radial-gradient(circle at 35% 30%, #fff3b0, var(--yellow) 60%, #c99400); box-shadow: 0 0 0 3px #1b1814, 0 0 0 6px rgba(244, 194, 13, .55), 0 10px 24px -8px rgba(244, 194, 13, .5); }
-.xp-streak { text-align: center; padding: .5rem .8rem; border-radius: 14px; background: rgba(255, 255, 255, .04); min-width: 5.2rem; }
+.xp-streak { text-align: center; padding: .5rem .8rem; border-radius: 14px; background: rgb(var(--hl) / .04); min-width: 5.2rem; }
 .xp-streak b { display: block; font: 800 1.6rem var(--cond); line-height: 1; }
 .xp-streak span { font-size: .72rem; color: var(--muted); }
 .xp-streak.hot b { color: #ff9c6e; }
@@ -118,13 +118,13 @@ a.xp-card:hover { box-shadow: inset 0 0 0 1px rgba(244, 194, 13, .4), var(--shad
 .ranks li.past .rk-n { background: rgba(92, 194, 122, .2); color: var(--ok); }
 .ranks li.cur { background: rgba(244, 194, 13, .1); box-shadow: inset 0 0 0 1px rgba(244, 194, 13, .4); }
 .ranks li.cur .rk-n { background: var(--yellow); color: #1b1408; }
-.ranks li.cur .rk-t b { color: #fff; }
+.ranks li.cur .rk-t b { color: var(--strong); }
 .xp-tbl td:last-child { text-align: right; font-weight: 700; color: var(--gold); white-space: nowrap; }
 .xp-log { list-style: none; padding: 0; margin: 0; display: grid; gap: .3rem; }
 .xp-log b { display: inline-block; min-width: 3rem; color: var(--gold); font-family: var(--cond); }
 .xp-lessons { list-style: none; padding: 0; margin: 0; display: grid; gap: .25rem; }
 .xp-lessons a { display: grid; grid-template-columns: minmax(0, 1fr) 30% 4.5rem; gap: .8rem; align-items: center; padding: .4rem .5rem; border-radius: 10px; color: var(--txt); text-decoration: none; }
-.xp-lessons a:hover { background: rgba(255, 255, 255, .05); }
+.xp-lessons a:hover { background: rgb(var(--hl) / .05); }
 .xp-lessons b { text-align: right; font: 600 .85rem var(--cond); color: var(--muted); }
 
 /* gains et passage de niveau */
