@@ -119,7 +119,7 @@ export const ACC = 2.2, BRAKE = 5.5, VMAX_KMH = 115;
 export class Car {
   constructor(map, edgeId, s = 0, dir = 1) {
     this.map = map; this.edge = edgeId; this.s = s; this.dir = dir;
-    this.v = 0; this.target = 0; this.sel = 0; this.lock = 0; this.deadEnd = false;
+    this.v = 0; this.target = 0; this.sel = 0; this.lock = 0; this.deadEnd = false; this.picked = false; // picked : l'équipage a choisi sa piste pour la prochaine fourche
     this.odo = 0;
   }
   get e() { return this.map.edges[this.edge]; }
@@ -134,14 +134,14 @@ export class Car {
     return { node: id, ...ex, idx, dist: this.distToNext() };
   }
   steer(d) {
-    const u = this.upcoming();
+    const u = this.upcoming(); this.picked = u.list.length > 1;
     if (u.list.length < 2) { this.sel = 0; return; }
     const idx = Math.max(0, Math.min(u.list.length - 1, u.def + this.sel + d));
     this.sel = idx - u.def;
   }
   uturn() {
     if (this.v > 10 / 3.6) return false;
-    this.dir = -this.dir; this.v = 0; this.sel = 0; this.deadEnd = false;
+    this.dir = -this.dir; this.v = 0; this.sel = 0; this.picked = false; this.deadEnd = false;
     return true;
   }
   // avance de dt secondes ; renvoie la liste des nœuds franchis
@@ -170,7 +170,7 @@ export class Car {
       const ch = u.list[u.idx];
       const from = this.edge;
       const ne = this.map.edges[ch.edge];
-      this.edge = ch.edge; this.dir = ne.a === node ? 1 : -1; this.s = this.dir > 0 ? 0 : ne.len; this.sel = 0;
+      this.edge = ch.edge; this.dir = ne.a === node ? 1 : -1; this.s = this.dir > 0 ? 0 : ne.len; this.sel = 0; this.picked = false;
       passed.push({ node, from, to: ch.edge });
     }
     return passed;
