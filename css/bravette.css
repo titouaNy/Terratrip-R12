@@ -115,3 +115,5 @@ html.bvq-open { overflow: hidden; }
   @keyframes bv-souffle { 50% { transform: translateY(-1.5px) scale(1.045); } }
 }
 @media print { .vol, .vol-l { display: none; } }
+/* pendant le fondu entre deux pages, les boutons répondent déjà */
+::view-transition { pointer-events: none; }
