@@ -111,10 +111,10 @@ export function seed(lessons, done, history) {
 }
 
 // ---------------------------------------------------------------- état et écran
-let lessonsRef = [];
+let lessonsRef = [], runsRef = [];
 /** À appeler une fois au démarrage, avec la liste des leçons (évite une dépendance circulaire). */
-export function initXp(lessons) {
-  lessonsRef = lessons;
+export function initXp(lessons, scenarios = []) {
+  lessonsRef = lessons; runsRef = scenarios;
   const cur = store.xp();
   if (!cur || !cur.seeded) store.saveXp(seed(lessons, store.lessons(), store.history()));
   mountChip();
@@ -199,7 +199,21 @@ export function xpCard() {
   </a>`;
 }
 
-/** Page « Mon niveau » : barème, échelle des niveaux, derniers gains. */
+/** Carnet de route : un tampon par leçon et par parcours, posé le jour où c'est réussi. */
+function stampBook(lessons, keys) {
+  const done = store.lessons(), runs = store.history();
+  const day = (t) => (t > 1e12 ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'fait');
+  const best = (id) => runs.filter(r => r.scnId === id && !r.replayFrom && (r.verdict === 'Parfait' || r.verdict === 'Réussi')).sort((a, b) => RUN_PTS[b.verdict] - RUN_PTS[a.verdict])[0];
+  const items = [
+    ...lessons.map(({ l, x }) => ({ href: `#/lecon/${l.id}`, name: l.title, ok: !!done[l.id], when: day(keys[`lesson:${l.id}`] || 0), left: x.got ? `${x.got} XP sur ${x.max}` : '' })),
+    ...runsRef.map(s => { const b = best(s.id); return { href: `#/briefing/${s.id}`, name: s.title, ok: !!b, run: true, when: b ? b.verdict : '', left: 'sur la piste' }; }),
+  ];
+  const n = items.filter(x => x.ok).length;
+  return `<section class="carnet" aria-labelledby="carnetT"><header><h2 id="carnetT">Carnet de route</h2><p>${n} tampon${n > 1 ? 's' : ''} sur ${items.length}</p></header>
+    <ul>${items.map(it => `<li><a class="${it.ok ? 'tampon' : 'vide'}${it.run ? ' run' : ''}" href="${it.href}"><b>${esc(it.name)}</b><small>${esc(it.ok ? it.when : it.left)}</small></a></li>`).join('')}</ul></section>`;
+}
+
+/** Page « Mon niveau » : carnet, barème, échelle des niveaux, derniers gains. */
 export function renderLevel(root) {
   const st = xpState(), L = levelOf(st.total);
   const keys = st.keys;
@@ -207,6 +221,7 @@ export function renderLevel(root) {
   root.innerHTML = `<section class="page level-page">
     ${photoHead('bivouac', 'Mon niveau', 'Chaque exercice réussi rapporte de l’expérience (XP). Fais-le sans aide pour gagner le bonus.')}
     ${xpCard().replace('<a class="card xp-card" href="#/niveau">', '<div class="card xp-card">').replace(/<\/a>\s*$/, '</div>')}
+    ${stampBook(lessons, keys)}
     <div class="cols2">
       <div class="card"><h2>Les niveaux</h2><ol class="ranks">${RANKS.map(([min, name, desc], k) => `<li class="${k + 1 < L.n ? 'past' : k + 1 === L.n ? 'cur' : ''}"><span class="rk-n">${k + 1}</span><span class="rk-t"><b>${esc(name)}</b><small>${esc(desc)}</small></span><span class="rk-xp">${fmt(min)} XP</span></li>`).join('')}</ol></div>
       <div>
@@ -223,6 +238,5 @@ export function renderLevel(root) {
         <div class="card"><h2>Derniers gains</h2>${st.log.length ? `<ul class="xp-log">${st.log.slice(0, 8).map(g => `<li><b>+${g.pts}</b> ${esc(g.label)}</li>`).join('')}</ul>` : '<p class="small">Rien pour l’instant : commence une leçon.</p>'}</div>
       </div>
     </div>
-    <div class="card"><h2>XP par leçon</h2><ul class="xp-lessons">${lessons.map(({ l, x }) => `<li><a href="#/lecon/${l.id}"><span>${esc(l.title)}</span><i class="xp-bar"><i style="width:${Math.round(x.got / x.max * 100)}%"></i></i><b>${x.got}/${x.max}</b></a></li>`).join('')}</ul></div>
   </section>`;
 }

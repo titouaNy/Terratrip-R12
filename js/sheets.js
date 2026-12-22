@@ -1,6 +1,7 @@
 // Fiches imprimables : « Avant le départ » (une page) et mémo « en cas de problème ».
 import { store } from './storage.js';
 import { PROFILES, PROBE_TYPES } from './profiles.js';
+import { photoHead } from './art.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const v = (s, ph = '……………………') => s ? esc(s) : `<span class="blank">${ph}</span>`;
@@ -10,8 +11,8 @@ export function renderSheets(root) {
   const p = PROFILES['303P'];
   root.innerHTML = `
   <section class="page sheets">
-    <div class="no-print"><h1>Fiches</h1><p class="lead">Fiches à imprimer et à garder dans la boîte à gants. Elles reprennent ce que tu as renseigné dans « Mon Terratrip ». Les blancs sont à compléter au crayon.</p>
-      <div class="row"><button class="btn primary" id="p1">Imprimer « Avant le départ »</button><button class="btn" id="p2">Imprimer le mémo</button><a class="btn" href="#/appareil">Compléter mon profil</a></div></div>
+    ${photoHead('canyon', 'Fiches', 'Fiches à imprimer et à garder dans la boîte à gants. Elles reprennent ce que tu as renseigné dans « Mon Terratrip ». Les blancs sont à compléter au crayon.').replace('class="ph ', 'class="no-print ph ')}
+    <div class="no-print"><div class="row"><button class="btn primary" id="p1">Imprimer « Avant le départ »</button><button class="btn" id="p2">Imprimer le mémo</button><a class="btn" href="#/appareil">Compléter mon profil</a></div></div>
 
     <article class="sheet" id="sheet1">
       <header class="sh-head"><h2>Avant le départ · Renault 12 · Terratrip</h2><span>Équipage : ${v(s.pilot, 'pilote')} / ${v(s.copilot, 'copilote')} · Édition : ${v(s.edition, '……')}</span></header>
