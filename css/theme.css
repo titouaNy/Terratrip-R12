@@ -270,7 +270,6 @@ html:not(.in-sim) .path li.next a { background: #2c2412; box-shadow: none; } .pa
 html:not(.in-sim) .ranks li.cur { background: #2c2412; box-shadow: none; } html:not(.in-sim) .xp-streak.hot b { color: #ffb27a; }
 .xp-toast { background: var(--surf2); color: #fff; box-shadow: 0 12px 28px -12px rgb(0 0 0 / .8); } .xp-toast b { color: var(--ivoire); }
 .xp-levelup { background: rgb(0 0 0 / .82); } html .xp-lu-card { background: var(--surf); color: var(--txt); box-shadow: none; }
-html:not(.in-sim) .sheet { box-shadow: none; }
 
 @media (max-width: 640px) {
   html:not(.in-sim) h1 { font-size: clamp(1.9rem, 9vw, 2.4rem); }
@@ -603,7 +602,6 @@ html:not(.in-sim) :is(.page > h1, .page-head h1) { font: 400 clamp(3.2rem, 8vw, 
 @media (max-width: 900px) and (max-height: 740px) { #ldev { --tw: 305px; } .step [data-seg] { scroll-margin-top: 310px; } }
 @media (max-width: 900px) and (max-height: 480px) { #ldev { position: static; --tw: 372px; } .step [data-seg] { scroll-margin-top: 80px; } }
 @media (max-width: 900px) { #ldev > :not(.stamp):not(.confetti) { flex: 0 1 var(--tw); } html:not(.in-sim):has(.lesson-page) .topbar { background: var(--noir); } }
-html:not(.in-sim) .sheet, html:not(.in-sim) .sheet :is(h1, h2, h3, h4, b, td, th) { color: #14110d; }
 @media print { html, body { background: #fff !important; } }
 
 /* texte pas encore enregistré : pas de bouton « Écouter » sans effet */

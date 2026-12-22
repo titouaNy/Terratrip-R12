@@ -4,7 +4,7 @@
 // 2. les photos de la route (PISTE), 3,5 Mo, à la première ouverture ; sans elles, le simulateur dessine la route ;
 // 3. les phrases enregistrées de la voix (voix/*.mp3) sont complétées ensuite, fichier par fichier, à chaque ouverture
 //    tant qu'il en manque. En attendant, elles sont lues en ligne, ou restent écrites à l'écran. Elles ont leur propre cache, gardé d'une version à l'autre.
-const VERSION = 'cr12-v34';
+const VERSION = 'cr12-v35';
 const VOICE = 'cr12-voix-3'; // changer à chaque réenregistrement, même à texte identique
 const ROUTE = 'cr12-route-1'; // photos de la route du simulateur : changer si une photo change sous le même nom
 const PISTE = [
@@ -13,7 +13,7 @@ const PISTE = [
   './img/piste/r12-dos.webp', './img/piste/reperes.webp', './img/piste/sol-relief.webp', './img/piste/sol.webp',
 ];
 const CORE = [
-  './', './index.html', './manifest.webmanifest', './css/bravette.css', './css/conduite.css', './css/fx.css',
+  './', './index.html', './manifest.webmanifest', './css/bravette.css', './css/conduite.css', './css/fiches.css', './css/fx.css',
   './css/journee.css', './css/learn.css', './css/simple.css', './css/style.css', './css/theme.css', './fonts/atkinson-hyperlegible-next.woff2',
   './fonts/bricolage-grotesque.woff2', './fonts/imbue.woff2', './js/app.js', './js/arrivee.js', './js/art.js', './js/bravette.js',
   './js/car.js', './js/cine.js', './js/device-ui.js', './js/device.js', './js/display.js', './js/features.js',
