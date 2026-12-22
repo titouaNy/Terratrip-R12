@@ -11,7 +11,7 @@ export function renderSheets(root) {
   const p = PROFILES['303P'];
   root.innerHTML = `
   <section class="page sheets">
-    ${photoHead('canyon', 'Fiches', 'Fiches à imprimer et à garder dans la boîte à gants. Elles reprennent ce que tu as renseigné dans « Mon Terratrip ». Les blancs sont à compléter au crayon.').replace('class="ph ', 'class="no-print ph ')}
+    ${photoHead('capot', 'Fiches', 'Fiches à imprimer et à garder dans la boîte à gants. Elles reprennent ce que tu as renseigné dans « Mon Terratrip ». Les blancs sont à compléter au crayon.').replace('class="ph ', 'class="no-print ph ')}
     <div class="no-print"><div class="row"><button class="btn primary" id="p1">Imprimer « Avant le départ »</button><button class="btn" id="p2">Imprimer le mémo</button><a class="btn" href="#/appareil">Compléter mon profil</a></div></div>
 
     <article class="sheet" id="sheet1">

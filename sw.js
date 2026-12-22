@@ -3,7 +3,7 @@
 // 1. CORE (l'app et ses images) est mis en cache à l'installation, d'un seul bloc ;
 // 2. les phrases enregistrées de la voix (voix/*.mp3) sont complétées ensuite, fichier par fichier, à chaque ouverture
 //    tant qu'il en manque. En attendant, elles sont lues en ligne, ou restent écrites à l'écran. Elles ont leur propre cache, gardé d'une version à l'autre.
-const VERSION = 'cr12-v29';
+const VERSION = 'cr12-v30';
 const VOICE = 'cr12-voix-3'; // changer à chaque réenregistrement, même à texte identique
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/fx.css', './css/journee.css', './css/learn.css', './css/simple.css',
@@ -13,8 +13,8 @@ const CORE = [
   './js/guide.js', './js/icons.js', './js/lessons.js', './js/mastery.js', './js/paroles.js', './js/profiles.js',
   './js/scenarios.js', './js/scene.js', './js/sheets.js', './js/sim.js', './js/simview.js', './js/sound.js',
   './js/storage.js', './js/trackview.js', './js/tulip.js', './js/ui.js', './js/voice.js', './js/voix.js',
-  './js/world.js', './js/xp.js', './img/auto-bivouac.webp', './img/auto-canyon.webp', './img/auto-piste.webp',
-  './img/banniere.webp', './img/bivouac.webp', './img/canyon.webp', './img/dune.webp', './img/horizon.webp', './img/matin.webp',
+  './js/world.js', './js/xp.js', './img/arrivee.webp', './img/auto-bivouac.webp', './img/auto-canyon.webp', './img/auto-piste.webp',
+  './img/banniere.webp', './img/bivouac.webp', './img/canyon.webp', './img/capot.webp', './img/copilote.webp', './img/dune.webp', './img/horizon.webp', './img/matin.webp',
   './img/oasis.webp', './img/piste.webp', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg',
   './icons/maskable-512.png',
 ];

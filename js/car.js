@@ -2,6 +2,7 @@
 // C'est le pont entre le simulateur et le Terratrip réel : chaque contrôle se coche et garde ses notes.
 import { icon } from './ui.js';
 import { store } from './storage.js';
+import { photoHead } from './art.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -39,8 +40,7 @@ export function renderCar(root) {
     return '';
   };
   root.innerHTML = `<section class="page car-page">
-    <div class="page-head"><div><span class="eyebrow">Du simulateur à la vraie voiture</span><h1>Sur la R12</h1><p class="lead">À faire à l’arrêt ou sur un parking, avec ton copilote. Coche chaque contrôle et garde tes notes : elles restent sur cet appareil.</p></div>
-      <div style="min-width:200px"><p class="small" style="margin:0 0 .3rem">${nDone}/${CAR_ITEMS.length} contrôles faits</p><div class="progress"><i style="width:${nDone / CAR_ITEMS.length * 100}%"></i></div></div></div>
+    ${photoHead('copilote', 'Sur la R12', 'À faire à l’arrêt ou sur un parking, avec ton copilote. Coche chaque contrôle et garde tes notes : elles restent sur cet appareil.', `<div class="ph-p"><b>${nDone} sur ${CAR_ITEMS.length}</b> contrôles faits<div class="progress"><i style="width:${nDone / CAR_ITEMS.length * 100}%"></i></div></div>`)}
     <div class="car-list">${CAR_ITEMS.map((x, k) => `<div class="card car-item ${it(x.id).done ? 'done' : ''}">
       <label class="car-check"><input type="checkbox" data-done="${x.id}" ${it(x.id).done ? 'checked' : ''}><span class="car-n">${k + 1}</span><b>${esc(x.title)}</b></label>
       <p class="small">${esc(x.how)}</p>

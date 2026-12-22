@@ -383,7 +383,7 @@ function device() {
 
 // ---------------------------------------------------------------- aide
 function help() {
-  root.innerHTML = `<section class="page help"><div class="page-head"><div><span class="eyebrow">Mode d’emploi</span><h1>Aide</h1></div></div>
+  root.innerHTML = `<section class="page help">${photoHead('capot', 'Aide')}
   <div class="card how"><h2>Comment ça marche&nbsp;?</h2>
     <ol class="how-list">
       <li><span class="how-n" aria-hidden="true">1</span><div><b>Ouvre l’accueil</b><p>La prochaine étape est écrite en grand. Appuie sur « Commencer » ou « Continuer ».</p></div></li>
