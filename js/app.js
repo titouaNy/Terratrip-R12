@@ -14,6 +14,11 @@ import { buildMap } from './world.js';
 import { icon, ring } from './ui.js';
 import { initFx, transition, enhance, moveNav, heroBanner } from './fx.js';
 import { initXp, xpCard, renderLevel } from './xp.js';
+import { say, resetVoice, listenButton, isVoiceOn, setVoiceOn, onVoice, voiceSupported } from './voice.js';
+import { PITCH, homeTalk } from './paroles.js';
+import { dunes, gate, track, photoHead } from './art.js';
+import { filmHero, playFilm } from './cine.js';
+import { CLIPS } from './voix.js';
 import { isSimple, applyDisplay, displayPanel, bindDisplayPanel, nextTextSize, textSize, TEXT_SIZES, onDisplay } from './display.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -21,7 +26,7 @@ const root = document.getElementById('view');
 let cleanup = null;
 let pendingSim = null;
 let deferredInstall = null;
-let extraState = null; // avancement du téléchargement des fichiers 3D : { ok, total }
+let extraState = null; // avancement du téléchargement de la voix : { ok, total }
 
 const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
 
@@ -38,7 +43,7 @@ document.getElementById('topicons').innerHTML = NAV.filter(n => n[0] === 'histor
 document.getElementById('tabbar').innerHTML = NAV.slice(0, 5).map(n => navLink(n, 'tab', advCls(n[0]))).join('') + navLink(NAV[6], 'tab', 'simple-only');
 function setNav(name) { document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name)); moveNav(); }
 
-function route() { transition(() => { render(); enhance(root); }); }
+function route() { resetVoice(); transition(() => { render(); enhance(root); }); }
 
 function render() {
   if (cleanup) { try { cleanup(); } catch { /* */ } cleanup = null; }
@@ -174,18 +179,8 @@ function home() {
 
 // ---------------------------------------------------------------- accueil simple
 // Une seule chose à faire à la fois : la prochaine étape, en grand. Le reste vient après.
-const PITCH = {
-  'prise-en-main': 'Découvrir les touches et les deux écrans du Terratrip.',
-  'total-partiel': 'Comprendre les deux compteurs : le total et le partiel.',
-  'premiers-km': 'Rouler sur une piste et suivre le roadbook, case par case.',
-  'etalonnage-auto': 'Régler l’appareil pour qu’il mesure juste, sur 1 km.',
-  'etalonnage': 'Voir qu’un appareil compte faux, et le corriger.',
-  'recalage': 'Que faire quand on s’est trompé de chemin.',
-  'erreur-piste': 'Se tromper de piste, s’en rendre compte, revenir.',
-  'regularite': 'Rouler à la bonne moyenne : ni en avance, ni en retard.',
-  'etape-complete': 'Une vraie étape, du départ à l’arrivée.',
-};
 const KIND = { lecon: ['Leçon', 'book'], parcours: ['Sur la piste', 'route'] };
+let greeted = ''; // l'accueil n'est lu qu'une fois tant que rien n'a changé
 function simpleHome() {
   const s = store.setup();
   const P = programState();
@@ -194,64 +189,57 @@ function simpleHome() {
   const next = P.next;
   const idx = next ? P.items.indexOf(next) : -1;
   const due = sessionPlan().due;
-  const nextCard = next ? `
-    <article class="card sh-next" aria-labelledby="shNextT">
-      <p class="sh-step"><span class="sh-chip">${icon(KIND[next.k][1])} ${KIND[next.k][0]}</span> Étape ${idx + 1} sur ${total}</p>
-      <h2 id="shNextT">${esc(next.title)}</h2>
-      <p class="sh-pitch">${esc(PITCH[next.id] || '')}</p>
-      <div class="sh-go">
-        <a class="btn primary sh-btn" href="${next.href}">${icon('play')} ${P.n ? 'Continuer' : 'Commencer'}</a>
-        <span class="sh-dur">${icon('clock')} environ ${esc(next.dur)}</span>
-      </div>
-      <div class="sh-bar" role="img" aria-label="${P.n} étape${P.n > 1 ? 's' : ''} faite${P.n > 1 ? 's' : ''} sur ${total}">${P.items.map((it, i) => `<i class="${it.done ? 'done' : i === idx ? 'now' : ''}"></i>`).join('')}</div>
-    </article>` : `
-    <article class="card sh-next sh-fin" aria-labelledby="shNextT">
-      <p class="sh-step"><span class="sh-chip">${icon('flag')} Programme terminé</span></p>
-      <h2 id="shNextT">Bravo, les ${total} étapes sont faites&nbsp;!</h2>
-      <p class="sh-pitch">Pour garder la main, refais l’étape complète de temps en temps, ou une révision rapide.</p>
-      <div class="sh-go"><a class="btn primary sh-btn" href="#/briefing/etape-complete">${icon('replay')} Refaire l’étape complète</a></div>
-      <div class="sh-bar" role="img" aria-label="Toutes les étapes sont faites">${P.items.map(() => '<i class="done"></i>').join('')}</div>
-    </article>`;
+  const hello = `Bonjour${name ? ' ' + name : ''}`;
+  const talk = homeTalk(P.n, idx, total, next);
+  const goHref = next ? next.href : '#/briefing/etape-complete';
   root.innerHTML = `
-  <section class="page sh">
-    <header class="sh-hero">
-      <img src="img/voiture.webp" width="910" height="746" alt="" decoding="async">
-      <div class="sh-hero-t">
-        <p class="sh-hello">Bonjour${name ? ' ' + esc(name) : ''}&nbsp;!</p>
-        <h1>Copilote <em>R12</em></h1>
-        <p class="sh-sub">Apprendre le Terratrip et le roadbook, une étape à la fois.</p>
+  <section class="sh">
+    ${filmHero('Copilote', `
+      <h1 class="sh-hello">${esc(hello)}</h1>
+      <p class="sh-step">${next ? `Étape ${idx + 1} sur ${total}<span>${KIND[next.k][0]}, ${esc(next.dur)}</span>` : 'Programme terminé'}</p>
+      <h2 id="shNextT">${next ? esc(next.title) : `Bravo, les ${total} étapes sont faites`}</h2>
+      <p class="sh-pitch">${next ? esc(PITCH[next.id] || '') : 'Pour garder la main, refais l’étape complète de temps en temps, ou une révision rapide.'}</p>
+      <div class="sh-go">
+        <a class="btn primary sh-btn" href="${goHref}">${icon(next ? 'play' : 'replay')} ${next ? (P.n ? 'Continuer' : 'Commencer') : 'Refaire l’étape complète'}</a>
+        ${listenButton()}
+      </div>`)}
+
+    ${due.length ? `<a class="sh-rev" href="#/seance"><span class="sh-rev-ic">${icon('replay')}</span><span><b>Révision rapide</b><small>${due.length} geste${due.length > 1 ? 's' : ''} à revoir pour ne pas les oublier, 5 min</small></span>${icon('arrow')}</a>` : ''}
+
+    ${dunes('top')}
+    <div class="piste">
+      <div class="piste-in">
+        <h2 class="sh-t">Ta piste jusqu’à l’arrivée</h2>
+        <p class="piste-n">${P.n ? `${P.n} étape${P.n > 1 ? 's' : ''} faite${P.n > 1 ? 's' : ''} sur ${total}` : `${total} étapes, à ton rythme`}</p>
+        <ol class="piste-l">${P.items.map((it, i) => {
+          const st = it.done ? 'done' : it === next ? 'now' : 'later';
+          return `<li class="${st}">${track(i, total)}
+            <a href="${it.href}"${it === next ? ' aria-current="step"' : ''}>
+              <span class="pl-n" aria-hidden="true">${it.done ? icon('check') : i + 1}</span>${it === next ? '<img class="r12" src="img/auto-canyon.webp" alt="" width="730" height="364">' : ''}
+              <span class="pl-t"><b>${esc(it.title)}</b><small>${KIND[it.k][0]}, ${esc(it.dur)}${it.done ? ', fait' : ''}</small></span></a></li>`;
+        }).join('')}</ol>
+        ${gate()}
       </div>
-    </header>
-
-    ${nextCard}
-
-    ${due.length ? `<a class="card sh-rev" href="#/seance"><span class="sh-rev-ic">${icon('replay')}</span><span><b>Révision rapide</b><small>${due.length} geste${due.length > 1 ? 's' : ''} à revoir pour ne pas les oublier · 5 min</small></span>${icon('arrow')}</a>` : ''}
-
-    <h2 class="sh-t">Les ${total} étapes</h2>
-    <ol class="sh-steps">${P.items.map((it, i) => {
-      const st = it.done ? 'done' : it === next ? 'now' : 'later';
-      const chip = it.done ? `${icon('check')} Fait` : it === next ? 'À faire' : 'Ensuite';
-      return `<li class="${st}"><a href="${it.href}"${it === next ? ' aria-current="step"' : ''}>
-        <span class="sh-n" aria-hidden="true">${it.done ? icon('check') : i + 1}</span>
-        <span class="sh-txt"><b>${esc(it.title)}</b><small>${KIND[it.k][0]} · ${esc(it.dur)}</small></span>
-        <span class="sh-st">${chip}</span></a></li>`;
-    }).join('')}</ol>
-
-    <h2 class="sh-t">Autres outils</h2>
-    <div class="sh-tools">
-      <a class="card sh-tool" href="#/fiches"><span class="tile-ic cream">${icon('sheet')}</span><b>Fiches à imprimer</b><small>Le mémo à garder dans la voiture</small></a>
-      <a class="card sh-tool" href="#/voiture"><span class="tile-ic">${icon('wrench')}</span><b>Sur la vraie R12</b><small>Les contrôles à faire au garage</small></a>
-      <a class="card sh-tool" href="#/appareil"><span class="tile-ic blue">${icon('device')}</span><b>Mon Terratrip</b><small>Réglages et noms de l’équipage</small></a>
-      <a class="card sh-tool" href="#/historique"><span class="tile-ic green">${icon('history')}</span><b>Mes résultats</b><small>Les exercices déjà faits</small></a>
-      <a class="card sh-tool" href="#/niveau"><span class="tile-ic amber">${icon('sparkle')}</span><b>Mon niveau</b><small>Les points gagnés en s’entraînant</small></a>
-      <a class="card sh-tool" href="#/lecons"><span class="tile-ic">${icon('book')}</span><b>Toutes les leçons</b><small>Pour revoir un point précis</small></a>
     </div>
+    <div class="camp">${dunes('bot')}<img src="img/bivouac.webp" width="1600" height="627" alt="La Renault 12 au bivouac, à la tombée de la nuit" loading="lazy" decoding="async"><h2 class="sh-t">Au bivouac</h2></div>
 
-    ${displayPanel()}
-    ${deferredInstall ? `<div class="row" style="margin-top:1rem"><button class="btn primary" id="install">${icon('download')} Installer l’application</button></div>` : ''}
-    <p class="note" style="margin-top:1.5rem">Outil d’entraînement, à utiliser à l’arrêt, jamais en roulant.</p>
+    <div class="sh-in">
+      <div class="sh-tools">
+        <a class="sh-tool" href="#/fiches">${icon('sheet')}<span><b>Fiches à imprimer</b><small>Le mémo à garder dans la voiture</small></span></a>
+        <a class="sh-tool" href="#/voiture">${icon('wrench')}<span><b>Sur la vraie R12</b><small>Les contrôles à faire au garage</small></span></a>
+        <a class="sh-tool" href="#/appareil">${icon('device')}<span><b>Mon Terratrip</b><small>Réglages et noms de l’équipage</small></span></a>
+        <a class="sh-tool" href="#/historique">${icon('history')}<span><b>Mes résultats</b><small>Les exercices déjà faits</small></span></a>
+        <a class="sh-tool" href="#/niveau">${icon('sparkle')}<span><b>Mon niveau</b><small>Les points gagnés en s’entraînant</small></span></a>
+        <a class="sh-tool" href="#/lecons">${icon('book')}<span><b>Toutes les leçons</b><small>Pour revoir un point précis</small></span></a>
+      </div>
+      ${displayPanel()}
+      ${deferredInstall ? `<div class="row" style="margin-top:1rem"><button class="btn primary" id="install">${icon('download')} Installer l’application</button></div>` : ''}
+      <p class="note">Outil d’entraînement, à utiliser à l’arrêt, jamais en roulant.</p>
+    </div>
   </section>`;
+  if (talk !== greeted) { greeted = talk; say(talk); } else say(talk, { quiet: true });
   bindDisplayPanel(root, home);
+  playFilm(root);
   const ib = root.querySelector('#install'); if (ib) ib.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; ib.remove(); };
 }
 
@@ -304,7 +292,7 @@ const LVL = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 };
 
 function scenarios() {
   const h = store.history();
-  root.innerHTML = `<section class="page"><div class="page-head"><div><span class="eyebrow">Mises en situation</span><h1>Parcours</h1><p class="lead">Parcours fictifs et rejouables. Le roadbook est calculé à partir de la piste : les distances sont exactes au mètre.</p></div></div>
+  root.innerHTML = `<section class="page">${photoHead('oasis', 'Parcours', 'Prends la piste avec le roadbook et le Terratrip. Rejoue chaque parcours autant que tu veux.')}
   <div class="grid">${SCENARIOS.map(s => {
     const runs = h.filter(r => r.scnId === s.id && !r.replayFrom && r.verdict !== 'Exercice non terminé');
     const best = runs.sort((a, b) => a.total - b.total)[0];
@@ -389,8 +377,8 @@ function help() {
   <div class="card how"><h2>Comment ça marche&nbsp;?</h2>
     <ol class="how-list">
       <li><span class="how-n" aria-hidden="true">1</span><div><b>Ouvre l’accueil</b><p>La prochaine étape est écrite en grand. Appuie sur « Commencer » ou « Continuer ».</p></div></li>
-      <li><span class="how-n" aria-hidden="true">2</span><div><b>Suis les consignes</b><p>Chaque leçon explique un geste, puis te le fait essayer sur le Terratrip dessiné à l’écran. Tu peux revenir en arrière à tout moment.</p></div></li>
-      <li><span class="how-n" aria-hidden="true">3</span><div><b>Entraîne-toi sur la piste</b><p>Les exercices « Sur la piste » te font rouler avec le roadbook. En mode guidé, la bonne direction est surlignée.</p></div></li>
+      <li><span class="how-n" aria-hidden="true">2</span><div><b>Suis les consignes</b><p>La voix lit chaque consigne. Le bouton « Écouter » la répète, et « Voix » en haut de l’écran la coupe. Tu peux revenir en arrière à tout moment.</p></div></li>
+      <li><span class="how-n" aria-hidden="true">3</span><div><b>Entraîne-toi sur la piste</b><p>Les exercices « Sur la piste » te font rouler avec le roadbook. En mode guidé, une flèche et la voix te disent quoi faire, au bon moment.</p></div></li>
     </ol>
     <p class="small">Rien n’est envoyé sur Internet : ta progression reste sur cet appareil.</p>
   </div>
@@ -407,7 +395,7 @@ function help() {
   else navigator.serviceWorker.getRegistration().then(r => {
     if (!r || !r.active) { el.textContent = 'mise en cache en cours (recharge la page)'; return; }
     const x = extraState;
-    el.textContent = 'prête hors connexion ✓' + (!x ? '' : x.ok >= x.total ? ' · vue 3D complète' : ` · vue 3D : ${x.ok} fichiers sur ${x.total}, la suite se télécharge quand tu as du réseau`);
+    el.textContent = 'prête hors connexion ✓' + (!x ? '' : x.ok >= x.total ? ' · voix complète' : ` · voix : ${x.ok} phrases sur ${x.total}, la suite se télécharge quand tu as du réseau`);
   });
 }
 
@@ -416,9 +404,9 @@ window.addEventListener('hashchange', route);
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; if ((location.hash || '#/') === '#/') home(); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* pas de mode hors connexion */ });
-  // Complète en arrière-plan les fichiers 3D pas encore en cache (voir sw.js).
-  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'extra') extraState = e.data; });
-  navigator.serviceWorker.ready.then(r => { if (r.active) r.active.postMessage('fill'); });
+  // Complète en arrière-plan les phrases de la voix pas encore en cache (voir sw.js).
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'voice') extraState = e.data; });
+  navigator.serviceWorker.ready.then(r => { if (r.active) r.active.postMessage({ type: 'fill', urls: [...CLIPS].map(id => `./voix/${id}.mp3`) }); });
 }
 applyDisplay();
 initFx();
@@ -427,6 +415,11 @@ initXp(LESSONS);
 const tsBtn = document.getElementById('tsBtn');
 const paintTs = () => { const t = TEXT_SIZES[textSize() - 1]; tsBtn.innerHTML = `<span aria-hidden="true">A<small>A</small></span>`; tsBtn.title = `Taille du texte : ${t.label.toLowerCase()}. Clique pour changer.`; tsBtn.setAttribute('aria-label', tsBtn.title); tsBtn.dataset.ts = t.n; };
 paintTs(); tsBtn.onclick = () => nextTextSize();
+// bouton « voix » de la barre du haut
+const vxBtn = document.getElementById('vxBtn');
+const paintVx = () => { const v = isVoiceOn(); vxBtn.hidden = !voiceSupported(); vxBtn.innerHTML = `${icon(v ? 'voice' : 'novoice')}<span>Voix</span>`; vxBtn.setAttribute('aria-pressed', v); vxBtn.title = v ? 'La voix te guide : clique pour la couper' : 'Voix coupée : clique pour l’activer'; vxBtn.setAttribute('aria-label', vxBtn.title); };
+paintVx(); onVoice(paintVx);
+vxBtn.onclick = () => { const v = !isVoiceOn(); setVoiceOn(v); if (v) say('Voix activée. Je te guide.', { keep: true }); };
 onDisplay(() => { paintTs(); moveNav(true); });
 // bouton son de la barre du haut
 const sndBtn = document.getElementById('sndBtn');

@@ -1,6 +1,6 @@
 # Copilote R12
 
-Application web d’entraînement au Terratrip 303 PLUS et au roadbook, pour préparer le Bab el Raid en Renault 12. Elle fonctionne sur PC et Android, s’installe comme une application et marche **hors connexion** après le premier chargement. Pas de compte : la progression reste dans le navigateur de l’appareil. Au premier chargement, l’app elle-même (environ 3 Mo) est enregistrée d’un coup ; les ciels et modèles 3D (environ 45 Mo) se complètent ensuite à chaque ouverture tant qu’il en manque, et la page Aide indique où en est la vue 3D.
+Application web d’entraînement au Terratrip 303 PLUS et au roadbook, pour préparer le Bab el Raid en Renault 12. Elle fonctionne sur PC et Android, s’installe comme une application et marche **hors connexion** après le premier chargement. Pas de compte : la progression reste dans le navigateur de l’appareil. Au premier chargement, l’app et ses images (environ 2 Mo) sont enregistrées d’un coup ; les phrases de la voix se complètent ensuite à chaque ouverture tant qu’il en manque, et la page Aide indique où elles en sont. En attendant, la voix de l’appareil les remplace.
 
 > Outil d’entraînement **à l’arrêt**. L’usage d’un téléphone, d’un GPS ou d’un autre équipement pendant le raid dépend du règlement de ton édition.
 
@@ -36,7 +36,8 @@ Un téléphone n’installe une application web que si elle est servie en **http
 | **Séance du jour** | Révisions espacées des 22 gestes : consigne courte, sans aide, chronométrée. Un geste réussi revient à J+1, J+3, J+7, J+15, J+30 ; un geste raté revient vite. Les erreurs des parcours y ajoutent les gestes concernés. |
 | **Prêt pour le départ** | Indicateur sur l’accueil : leçons, gestes solides, parcours réussis en examen, contrôles faits sur la R12. |
 | **Sur la R12** | Les contrôles à faire sur la vraie voiture (interrupteur, essai d’affichage, C1/C2, sonde, base de 1 km, heure, télécommande) et le calcul du numéro d’étalonnage. |
-| **Parcours** (4) | Premiers kilomètres · Étalonnage · Erreur de piste · Étape complète. Mode **Solo** ou **Équipage**, aide **Guidé** ou **Examen**, temps ×1/×2/×4. **Vue 3D** (WebGL, Three.js) : **intérieure** depuis la place du copilote (capot, planche de bord, Terratrip qui affiche les vraies valeurs) ou **extérieure** derrière la R12 break modélisée d’après le plan coté ; **ciels photographiés en HDR** (jour, coucher, nuit étoilée avec la Voie lactée), sable et pistes en textures réalistes, buissons et rochers en vrais modèles 3D, halo lumineux et étalonnage des couleurs, dunes en relief, soleil et ombres, repères en 3D avec leur nom, flèches au-dessus des embranchements, mini-carte. Ou **vue carte**. Bouton en bas à gauche ou touche **V**. **Heure du jour** : jour, coucher de soleil ou nuit (phares et rampe LED qui éclairent la piste, ciel étoilé), bouton ou touche **H**. Habitacle : arceau, pilote au volant, porte-roadbook alu qui affiche la case en cours et la suivante, main qui appuie sur le Terratrip. Planche de bord avec compteur à aiguille et montre analogique, porte-roadbook en alu, **plein écran** (bouton ou touche **F**). |
+| **Parcours** (4) | Premiers kilomètres · Étalonnage · Erreur de piste · Étape complète. Mode **Solo** ou **Équipage**, aide **Guidé** ou **Examen**, temps ×1/×2/×4. **Vue de route** derrière la R12 : montagnes photographiées, sol et piste en perspective exacte, repères avec leur nom, et en mode Guidé des flèches posées sur la bonne piste. Ou **vue carte** (touche **V**). **Heure du jour** : jour, coucher de soleil ou nuit, bouton ou touche **H**. En haut, la consigne du moment en grand, lue par la voix. Planche de bord avec compteur à aiguille et montre analogique, porte-roadbook en alu, **plein écran** (bouton ou touche **F**). |
+| **Voix qui guide** | Une voix enregistrée lit les leçons bloc par bloc (la phrase lue est surlignée, la touche citée s’allume), annonce les cases et les directions sur la piste, et propose de l’aide si tu restes bloqué. Bouton « Voix » en haut pour la couper, « Écouter » pour relire ; vitesse et choix de la voix dans « Voix et affichage ». |
 | **Sons** | Clic des touches, bip « Erreur » du Terratrip, réussite / erreur, moteur de la R12 et graviers dans le simulateur. Tout est synthétisé, sans fichier. Bouton haut-parleur en haut à droite pour couper le son. |
 | **Débriefing** | Points de contrôle, écarts de temps, erreurs de navigation et de manipulation, courbe de l’écart du Terratrip à chaque case (dérive ou écart ponctuel), déroulé dans l’ordre, **rejeu depuis la case où tu as décroché**, et « À retravailler » : chaque erreur renvoie à l’exercice qui l’entraîne. |
 | **Mon Terratrip** | Identification du modèle, sondes, télécommande, numéros d’étalonnage C1/C2, rôles, et tableau des fonctions confirmées par le mode d’emploi. |
@@ -53,7 +54,7 @@ Un téléphone n’installe une application web que si elle est servie en **http
 
 ## Vérifications faites avant livraison
 
-Tests automatiques (`npm test`, Node.js 22 ou plus récent, 48 tests, tous réussis, relancés par GitHub à chaque modification) :
+Tests automatiques (`npm test`, Node.js 22 ou plus récent, 57 tests, tous réussis, relancés par GitHub à chaque modification) :
 - pédagogie : chaque « Montre-moi » réussit vraiment son exercice, parasites, révisions espacées, séance du jour, liens du débriefing, calculs d’étalonnage ;
 - leçons : chaque exercice peut s’ouvrir directement et se refaire après une erreur (CLR trop tôt, FRZ ou ± de trop, PROBE maintenu, TOP raté) ;
 - banc de roulage des leçons : il repart de zéro à chaque étape et roule jusqu’à son arrêt automatique, même après une démonstration ;
@@ -82,5 +83,13 @@ Dans le navigateur, sur PC (1024×768) et sur un écran de téléphone (375×812
 - `FONCTIONS-CONFIRMEES.md` : fonctions du 303 PLUS d’après son mode d’emploi, et hypothèses de simulation
 - `tests/` : tests de logique (`npm test`)
 - `tools/make-icons.mjs` : génération des icônes
-- `vendor/three/` : Three.js 0.187 et ses modules (chargeurs, post-traitement, ciel, simplification), licence MIT, voir `vendor/three/LICENSE`
-- `assets/3d/` : ciels HDR, textures de sable, végétation et rochers de Poly Haven (CC0, voir `assets/3d/CREDITS.md`), environ 45 Mo
+- `js/voice.js`, `js/voix.js`, `js/paroles.js`, `js/guide.js` : la voix, la liste des phrases enregistrées, les textes et le copilote de piste
+- `voix/` : les phrases enregistrées. Après un changement de texte : `python3 outils/voix.py` (mode d’emploi en tête du fichier) ; un test signale les phrases qui manquent
+- `outils/` : relevé des phrases et enregistrement de la voix
+- `css/theme.css` : l’habillage « Nocturne »
+- `img/` : photos fournies par l’équipage, recadrées, et la voiture détourée
+
+## Licences
+
+- Voix : créée de toutes pièces avec Qwen3-TTS (Alibaba Qwen, licence Apache 2.0) ; elle n'imite personne
+- Polices : Imbue, Bricolage Grotesque et Atkinson Hyperlegible Next, licence SIL OFL 1.1 (textes dans `fonts/`)

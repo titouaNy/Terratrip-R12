@@ -1,0 +1,54 @@
+// Tout ce que la voix peut dire. Les phrases de la liste sont enregistrées d'avance (outils/voix.py → voix/, js/voix.js).
+// Phrases courtes et réutilisables : « Dans 90 m. » + « Légèrement à droite. » servent à toutes les cases.
+import { LESSONS, EFFECTS, NOOP, stepSpeech, stepTalk, REMEDY } from './lessons.js';
+import { SCENARIOS } from './scenarios.js';
+
+import { htmlToText, chunks, speakable } from './voice.js';
+
+export const PITCH = {
+  'prise-en-main': 'Découvrir les touches et les deux écrans du Terratrip.',
+  'total-partiel': 'Comprendre les deux compteurs : le total et le partiel.',
+  'premiers-km': 'Rouler sur une piste et suivre le roadbook, case par case.',
+  'etalonnage-auto': 'Régler l’appareil pour qu’il mesure juste, sur 1 km.',
+  'etalonnage': 'Voir qu’un appareil compte faux, et le corriger.',
+  'recalage': 'Que faire quand on s’est trompé de chemin.',
+  'erreur-piste': 'Se tromper de piste, s’en rendre compte, revenir.',
+  'regularite': 'Rouler à la bonne moyenne : ni en avance, ni en retard.',
+  'etape-complete': 'Une vraie étape, du départ à l’arrivée.',
+};
+/** Accueil : où on en est et quoi faire. next : { id, title } ou null quand tout est fait. */
+export const homeTalk = (n, idx, total, next) => next
+  ? `Bonjour ! ${n ? 'On continue' : 'On commence'}, étape ${idx + 1} sur ${total}. ${next.title}. ${PITCH[next.id] || ''} Appuie sur le grand bouton jaune.`
+  : 'Bonjour ! Bravo, tu as terminé toutes les étapes. Tu peux refaire l’étape complète pour garder la main.';
+export const briefTalk = (scn) => `${scn.title}. ${scn.summary} Ce que tu vas faire. ${scn.objectives.map(o => o.replace(/([^.!?])$/, '$1.')).join(' ')} Appuie sur Démarrer quand tu es prêt.`;
+export const debriefTalk = (verdict, clean, labels) => `Débriefing. ${verdict}. ${clean ? 'Aucun point de pénalité, bravo !' : 'Le détail est à l’écran.'} ${labels.length ? `À retravailler. ${labels.map(l => l + '.').join(' ')}` : ''}`;
+export const quizTalk = (c) => `${c.ok ? 'Bonne réponse.' : 'Non.'} ${c.why}${c.ok ? '' : ' Essaie encore.'}`;
+export const hintTalk = (s, solution) => solution ? `Solution. ${htmlToText(s.hint)}` : `Une piste. ${s.clue}`;
+export const doneTalk = (nxt) => `Leçon terminée, bravo ! ${nxt ? `La suite. ${nxt.title}.` : 'Tu peux passer aux parcours.'}`;
+/** Écart à un contrôle, à la seconde jusqu'à une minute. */
+export const gapTalk = (d) => { const r = Math.round(d), a = Math.abs(r), s = r > 0 ? 'retard' : 'avance'; return !r ? 'Pile à l’heure.' : a > 60 ? `Plus d’une minute ${r > 0 ? 'de retard' : 'd’avance'}.` : `${a} seconde${a > 1 ? 's' : ''} ${r > 0 ? 'de ' : 'd’'}${s}.`; };
+
+/** Textes fixes de l'app ; ceux de la piste sont relevés en plus en jouant les parcours (outils/phrases.mjs). */
+export function fixedTexts() {
+  const T = ['Voix activée. Je te guide.', 'Voilà ma voix. Je te guide pendant les leçons et sur la piste.', 'Réussi.', 'Bravo, réussi ! Appuie sur Suivant.', 'Bravo, réussi ! Appuie sur Terminer.', 'À toi maintenant. L’étape repart de zéro.', 'Besoin d’aide ? Appuie sur Une piste, ou sur Montre-moi.', doneTalk(null), ...Object.values(EFFECTS), ...Object.values(NOOP)];
+  const items = [...LESSONS, ...SCENARIOS].filter(x => PITCH[x.id]);
+  for (const x of items) for (let i = 0; i < 9; i++) T.push(homeTalk(i, i, 9, x));
+  T.push(homeTalk(9, -1, 9, null));
+  for (const L of LESSONS) {
+    T.push(doneTalk(L));
+    for (const s of L.steps) {
+      T.push(...stepSpeech(s));
+      if (s.t === 'task') { T.push(stepTalk(s, true), hintTalk(s, true)); if (s.clue) T.push(hintTalk(s)); }
+      if (s.t === 'quiz') T.push(...s.choices.map(quizTalk));
+      for (const q of [...(s.seq || []), ...(s.show || [])]) if (q.say) T.push(q.say);
+    }
+  }
+  for (const s of SCENARIOS) T.push(briefTalk(s));
+  const labels = Object.values(REMEDY).map(r => r.label);
+  for (const v of ['Parfait', 'Réussi', 'À retravailler', 'Exercice non terminé']) T.push(debriefTalk(v, true, []), debriefTalk(v, false, labels));
+  for (let d = -61; d <= 61; d++) T.push(gapTalk(d));
+  for (let k = 1; k <= 6; k++) T.push(`Contrôle ${k}.`);
+  return T;
+}
+/** Phrases prêtes à enregistrer, sans doublon. */
+export const phrases = (texts) => [...new Set(texts.flatMap(t => chunks(speakable(t))))];

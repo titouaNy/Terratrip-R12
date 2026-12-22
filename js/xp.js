@@ -2,6 +2,7 @@
 // (sauf la séance du jour et les parcours, qui se refont). Les niveaux reprennent les rôles d'un raid.
 // Les fonctions pures (levelOf, grant, runAward, seed) sont testées ; le reste touche au stockage et à l'écran.
 import { store } from './storage.js';
+import { photoHead } from './art.js';
 
 export const PTS = {
   task: 20, clean: 10, quiz: 10, quizRetry: 4, drill: 30, demo: 5, lesson: 50,
@@ -204,7 +205,7 @@ export function renderLevel(root) {
   const keys = st.keys;
   const lessons = lessonsRef.map(l => ({ l, x: lessonXp(l, keys) }));
   root.innerHTML = `<section class="page level-page">
-    <div class="page-head"><div><span class="eyebrow">Expérience</span><h1>Mon niveau</h1><p class="lead">Chaque exercice réussi rapporte de l’expérience (XP). Fais-le sans aide pour gagner le bonus.</p></div></div>
+    ${photoHead('bivouac', 'Mon niveau', 'Chaque exercice réussi rapporte de l’expérience (XP). Fais-le sans aide pour gagner le bonus.')}
     ${xpCard().replace('<a class="card xp-card" href="#/niveau">', '<div class="card xp-card">').replace(/<\/a>\s*$/, '</div>')}
     <div class="cols2">
       <div class="card"><h2>Les niveaux</h2><ol class="ranks">${RANKS.map(([min, name, desc], k) => `<li class="${k + 1 < L.n ? 'past' : k + 1 === L.n ? 'cur' : ''}"><span class="rk-n">${k + 1}</span><span class="rk-t"><b>${esc(name)}</b><small>${esc(desc)}</small></span><span class="rk-xp">${fmt(min)} XP</span></li>`).join('')}</ol></div>

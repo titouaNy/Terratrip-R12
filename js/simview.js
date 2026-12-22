@@ -1,15 +1,18 @@
 // Écrans des mises en situation : briefing, simulateur, débriefing.
 import { isSimple } from './display.js';
+import { say, stopVoice, resetVoice, listenButton, isVoiceOn, setVoiceOn, onVoice, voiceSupported } from './voice.js';
+import { createCoach } from './guide.js';
 import { applyRun } from './mastery.js';
 import { awardRun } from './xp.js';
 import { REMEDY, stepLink, LESSONS } from './lessons.js';
 import { icon } from './ui.js';
+import { photoHead } from './art.js';
+import { briefTalk, debriefTalk, gapTalk } from './paroles.js';
 import { Run, BAREME, CATS, tulipGeometry, ecartTxt, fmtS } from './sim.js';
 import { mountDevice } from './device-ui.js';
 import { tulipSVG } from './tulip.js';
 import { drawTrack } from './trackview.js';
-import { drawTrack3D } from './view3d.js';
-import { createGL, TIMES } from './gl3d.js';
+import { createScene } from './scene.js';
 import { engine, bad as sndBad, isMuted, setMuted, onMute, isEngineOn, setEngineOn, onEngine } from './sound.js';
 import { deviceConfig } from './profiles.js';
 import { store } from './storage.js';
@@ -27,11 +30,11 @@ export function renderBriefing(root, scn, go) {
   root.innerHTML = `
   <section class="page briefing">
     <a class="back" href="#/parcours">← Parcours</a>
-    <div class="brief-head"><span class="eyebrow">Parcours ${scn.num} · ${esc(scn.level)} · ${esc(scn.duration)}</span><h1>${esc(scn.title)}</h1><p class="lead">${esc(scn.summary)}</p></div>
+    ${photoHead('dune', esc(scn.title), esc(scn.summary), `<p class="ph-m">Parcours ${scn.num}, ${esc(scn.level.toLowerCase())}, ${esc(scn.duration)}</p>${listenButton()}`)}
     ${simple ? `<div class="card brief-simple">
       <h2>${icon('target')} Ce que tu vas faire</h2>
       <ol class="brief-steps">${scn.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ol>
-      <p class="brief-help">${icon('sparkle')} Mode guidé : la bonne direction est surlignée et des conseils s’affichent pendant l’exercice. Tu peux faire une pause à tout moment.</p>
+      <p class="brief-help">${icon('sparkle')} Une flèche et la voix te disent quoi faire, au bon moment. Tu peux faire une pause quand tu veux.</p>
       <button class="btn primary sh-btn" id="goSimple">${icon('play')} Démarrer l’exercice</button>
     </div>` : ''}
     <${simple ? 'details' : 'div'} class="${simple ? 'card brief-more' : 'cols2'}">${simple ? '<summary>Réglages et consignes (facultatif)</summary><div class="cols2">' : ''}
@@ -61,9 +64,10 @@ export function renderBriefing(root, scn, go) {
       <tr><th>Roadbook</th><td>N ou Page↓ : case suivante · B ou Page↑ : case précédente</td></tr>
       <tr><th>Terratrip (solo)</th><td>Touches 1…0 = touches 1…0 de l’appareil (FRZ, CAL, TSD, CAL SET, DIS, DIS SET, TIME, TIME SET, ±, PROBE) · Entrée = CLR du bas · Suppr = CLR du haut (maintenir 3 s pour le total) · I = interrupteur marche/arrêt</td></tr>
       <tr><th>Équipage</th><td>Entrée ou C : le pilote confirme l’annonce · R : télécommande, partiel à zéro (si déclarée)</td></tr>
-      <tr><th>Divers</th><td>P ou Échap : pause · V : vue intérieure, extérieure ou carte · H : jour, coucher, nuit · F : plein écran</td></tr></table>
+      <tr><th>Divers</th><td>P ou Échap : pause · V : vue de la route ou carte · H : jour, coucher, nuit · F : plein écran</td></tr></table>
     </details>
   </section>`;
+  say(briefTalk(scn));
   const gs = root.querySelector('#goSimple'); if (gs) gs.onclick = () => root.querySelector('#go').click();
   root.querySelector('#go').onclick = () => {
     const f = (n) => (root.querySelector(`[name="${n}"]:checked`) || {}).value;
@@ -87,23 +91,27 @@ export function startSim(root, scn, opts, onEnd) {
     <header class="sim-bar">
       <a class="back" href="#/parcours" id="quit">✕</a>
       <div class="sb-title"><b>${esc(scn.title)}</b><span class="badge">${crew ? 'Équipage' : 'Solo'} · ${guided ? 'Guidé' : 'Examen'}${run.replayFrom ? ` · rejeu case ${run.replayFrom}` : ''}</span></div>
-      <div class="sb-ts">${[1, 2, 4].map(x => `<button data-ts="${x}" class="${run.opts.timeScale === x ? 'on' : ''}">×${x}</button>`).join('')}</div>
+      <button class="btn small ghost" id="vx" type="button"></button>
+      <button class="btn small ghost" id="more" type="button" aria-expanded="false" aria-controls="simMore">${icon('menu')}<span class="lbl"> Réglages</span></button>
+      <div class="sim-more" id="simMore">
+      <div class="sb-ts" role="group" aria-label="Vitesse du temps">${[1, 2, 4].map(x => `<button data-ts="${x}" class="${run.opts.timeScale === x ? 'on' : ''}">×${x}</button>`).join('')}</div>
       <button class="btn small ghost snd-sim" id="snd" title="Tous les sons (touches, bips, moteur)"></button>
       <button class="btn small ghost snd-sim" id="engSnd" title="Bruit du moteur et des graviers"></button>
       <button class="btn small ghost" id="fs" title="Plein écran (F)" aria-label="Plein écran">⛶<span class="lbl"> Plein écran</span></button>
-      <button class="btn small ghost" id="pause">Pause</button>
       <button class="btn small warn" id="end">Terminer</button>
+      </div>
+      <button class="btn small ghost" id="pause">Pause</button>
     </header>
     <nav class="mob-tabs"><button data-tab="track" class="on">Piste</button><button data-tab="rb">Roadbook</button><button data-tab="aide">${guided ? 'Conseils' : 'Annonces'}</button></nav>
     <div class="sim-grid">
       <section class="pane rb-pane" data-pane="rb">
-        <div class="rb-tools"><button class="btn small" id="rbPrev">▲ Case préc.</button><span id="rbPos"></span><button class="btn small" id="rbNext">Case suiv. ▼</button></div>
+        <div class="rb-tools"><button class="btn small" id="rbPrev">▲ Préc.</button><span id="rbPos"></span><button class="btn small" id="rbNext">Suiv. ▼</button></div>
         <div class="rb-list" id="rbList"></div>
       </section>
       <section class="pane track-pane" data-pane="track">
+        ${guided ? '<button class="cue" id="cue" type="button" title="Redire la consigne"><span class="cue-ic" id="cueIc"></span><span class="cue-t"><b id="cueT"></b><small id="cueS"></small></span><span class="vx-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>' : ''}
         <div class="track-wrap"><canvas id="track"></canvas>
-          <canvas id="mini" class="minimap" aria-hidden="true"></canvas>
-          <div class="view-tog" role="group" aria-label="Vue"><button data-view="int">Intérieur</button><button data-view="ext">Extérieur</button><button data-view="map">Carte</button><span class="small">V</span><span class="vt-sep"></span><button data-tod title="Heure du jour (H)">☀ Jour</button></div>
+          <div class="view-tog" role="group" aria-label="Vue"><button data-view="route">Route</button><button data-view="map">Carte</button><span class="small vt-k">V</span><span class="vt-sep"></span><button data-tod title="Heure du jour (H)">☀ Jour</button></div>
           <div class="banner" id="banner" hidden></div>
           <div class="ann" id="ann" hidden></div>
           <div class="branch-hint" id="bhint"></div>
@@ -115,13 +123,13 @@ export function startSim(root, scn, opts, onEnd) {
           <div class="dial clock">${clockDial()}<b id="hTod">--:--:--</b></div>
         </div>
         <div class="drive">
-          <button data-d="minus" aria-label="Ralentir">−5</button>
-          <button data-d="stop" class="stop" aria-label="S'arrêter">STOP</button>
-          <button data-d="plus" aria-label="Accélérer">+5</button>
+          <button data-d="minus" aria-label="Ralentir de 5 km/h"><b>−5</b><small>Ralentir</small></button>
+          <button data-d="stop" class="stop" aria-label="S’arrêter"><b>STOP</b><small>Freiner</small></button>
+          <button data-d="plus" aria-label="Accélérer de 5 km/h"><b>+5</b><small>Accélérer</small></button>
           <span class="sep"></span>
-          <button data-d="left" aria-label="Branche à gauche">◀</button>
-          <button data-d="right" aria-label="Branche à droite">▶</button>
-          <button data-d="uturn" aria-label="Demi-tour">↺</button>
+          <button data-d="left" aria-label="Choisir la piste à gauche"><b>◀</b><small>Gauche</small></button>
+          <button data-d="right" aria-label="Choisir la piste à droite"><b>▶</b><small>Droite</small></button>
+          <button data-d="uturn" aria-label="Demi-tour"><b>↺</b><small>Demi-tour</small></button>
         </div>
       </section>
       <section class="pane dev-pane">
@@ -150,27 +158,15 @@ export function startSim(root, scn, opts, onEnd) {
     <div class="modal" id="modal" hidden></div>
   </section>`;
   const $ = (s) => root.querySelector(s);
-  const devUI = mountDevice($('#dev'), () => run.dev, { onKey: () => { if (gl) gl.tap(); } });
+  const devUI = mountDevice($('#dev'), () => run.dev, {});
   const canvas = $('#track');
-  const mini = $('#mini');
   // vue : intérieur (place du copilote, par défaut), extérieur (derrière la voiture) ou carte vue du dessus
-  const VIEWS = ['int', 'ext', 'map'];
-  let view = VIEWS.includes(store.prefs().view) ? store.prefs().view : 'int';
-  let gl = null;
-  // une case du roadbook pour le porte-roadbook 3D (tulipe en SVG autonome, styles intégrés)
-  const TULIP_CSS = '<style>.tl-main{stroke:#1e1810;stroke-width:5;stroke-linecap:round;fill:none}.tl-other{stroke:#6f6150;stroke-width:3.2;stroke-linecap:round}.tl-dot{fill:#1e1810}.tl-cp{font:800 11px sans-serif;fill:#d92b22}.lm-ic path,.lm-ic circle,.lm-ic rect{fill:none;stroke:#4c3a24;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}</style>';
-  const rbCase = (i) => {
-    const c = run.cases[i]; if (!c) return null;
-    const svg = tulipSVG(tulipGeometry(run, c), c, { showCp: guided }).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" style="color:#1e1810" ').replace('</defs>', '</defs>' + TULIP_CSS);
-    return { n: c.n, total: km(c.total), partial: i ? km(c.partial) : '', svg, labels: c.lm.map(m => m.label), halt: c.halt };
-  };
-  let timeOfDay = TIMES.includes(store.prefs().tod) ? store.prefs().tod : 'jour';
-  try { gl = createGL(root.querySelector('.track-wrap'), run, { rbCase, time: timeOfDay }); } catch (err) { console.warn('Vue 3D WebGL indisponible :', err); gl = null; }
-  root.querySelector('.sim').dataset.gl = gl ? '1' : '0';
-  window.__cr12gl = gl; // accès pour le diagnostic depuis la console
+  const VIEWS = ['route', 'map'], TIMES = ['jour', 'coucher', 'nuit'];
+  let view = VIEWS.includes(store.prefs().view) ? store.prefs().view : 'route';
+  let timeOfDay = TIMES.includes(store.prefs().tod) ? store.prefs().tod : 'coucher';
+  const scene = createScene(canvas, run, { guided, time: timeOfDay });
   const setView = (v) => {
     view = v;
-    if (gl && v !== 'map') gl.setMode(v);
     root.querySelector('.sim').dataset.view = v;
     root.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
     store.savePrefs(Object.assign(store.prefs(), { view: v }));
@@ -178,8 +174,8 @@ export function startSim(root, scn, opts, onEnd) {
   root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
   const TOD_LABEL = { jour: '☀ Jour', coucher: '🌅 Coucher', nuit: '🌙 Nuit' };
   const todBtn = root.querySelector('[data-tod]');
-  const setTod = (t) => { timeOfDay = t; if (gl) gl.setTime(t); todBtn.textContent = TOD_LABEL[t]; store.savePrefs(Object.assign(store.prefs(), { tod: t })); };
-  todBtn.hidden = !gl; todBtn.textContent = TOD_LABEL[timeOfDay];
+  const setTod = (t) => { timeOfDay = t; scene.setTime(t); todBtn.textContent = TOD_LABEL[t]; store.savePrefs(Object.assign(store.prefs(), { tod: t })); };
+  todBtn.textContent = TOD_LABEL[timeOfDay];
   todBtn.onclick = () => setTod(TIMES[(TIMES.indexOf(timeOfDay) + 1) % TIMES.length]);
   setView(view);
 
@@ -255,7 +251,7 @@ export function startSim(root, scn, opts, onEnd) {
     const b = e.target.closest('.chips button'); if (!b) return;
     const g = b.parentElement.dataset.g; ann[g] = ann[g] === b.textContent ? null : b.textContent; refreshAnn();
   });
-  const speak = (txt) => { if (!$('#speech').checked || !('speechSynthesis' in window)) return; try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'fr-FR'; u.rate = 1.1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* voix indisponible */ } };
+  const speak = (txt) => { if ($('#speech').checked) say(txt, { keep: true, force: true }); };
   $('#speech').onchange = () => store.savePrefs(Object.assign(store.prefs(), { speech: $('#speech').checked }));
   let annTimer = null;
   const doAnnounce = (txt) => {
@@ -275,7 +271,7 @@ export function startSim(root, scn, opts, onEnd) {
 
   // ----- autres commandes -----
   root.querySelectorAll('.sb-ts button').forEach(b => b.onclick = () => { run.opts.timeScale = Number(b.dataset.ts); root.querySelectorAll('.sb-ts button').forEach(x => x.classList.toggle('on', x === b)); });
-  const togglePause = () => { if (run.question) return; run.paused = !run.paused; $('#pause').textContent = run.paused ? 'Reprendre' : 'Pause'; root.querySelector('.sim').classList.toggle('paused', run.paused); };
+  const togglePause = () => { if (run.question) return; run.paused = !run.paused; $('#pause').textContent = run.paused ? 'Reprendre' : 'Pause'; root.querySelector('.sim').classList.toggle('paused', run.paused); if (run.paused) stopVoice(); else coach.again(); };
   $('#pause').onclick = togglePause;
   $('#fuse').onclick = () => { if (!run.fixFuse()) toast('Arrête complètement la voiture pour changer le fusible.', 'info'); };
   if ($('#rzu')) $('#rzu').onclick = () => run.dev.rzu('inter');
@@ -308,7 +304,7 @@ export function startSim(root, scn, opts, onEnd) {
       if (k === 'u' || k === 'U') { drive('uturn'); e.preventDefault(); return; }
       if (k === 'v' || k === 'V') { setView(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]); e.preventDefault(); return; }
       if (k === 'f' || k === 'F') { toggleFs(); e.preventDefault(); return; }
-      if ((k === 'h' || k === 'H') && gl) { todBtn.click(); e.preventDefault(); return; }
+      if ((k === 'h' || k === 'H')) { todBtn.click(); e.preventDefault(); return; }
       if (k === 'n' || k === 'N' || k === 'PageDown') { run.setRb(run.rb + 1); e.preventDefault(); return; }
       if (k === 'b' || k === 'B' || k === 'PageUp') { run.setRb(run.rb - 1); e.preventDefault(); return; }
       if (crew && (k === 'Enter' || k === 'c' || k === 'C')) { confirmAnn(); e.preventDefault(); return; }
@@ -327,7 +323,38 @@ export function startSim(root, scn, opts, onEnd) {
     if (!guided && !SHOW_EXAM.has(ev.code)) return;
     toast(ev.msg + (ev.pen ? ` (+${ev.pen} pts)` : ''), ev.pen ? 'bad' : ev.cat);
     if (ev.pen) sndBad();
+    // la voix annonce les contrôles et, en examen, les événements que tout le monde voit
+    if (ev.code === 'cp' && guided) { coach.hold(performance.now() / 1000, 3.5); say(`Contrôle ${ev.cp}. ${gapTalk(ev.delta)}`, { keep: true }); }
+    else if (!guided && ['fuse', 'fuse_ok', 'herd', 'rs_wait', 'top', 'deadend'].includes(ev.code)) say(ev.msg, { keep: true });
   });
+
+  // mode simple : le roadbook déroule tout seul jusqu'à la prochaine case
+  if (isSimple() && guided && !crew) { const roll = () => run.setRb(run.lastCase.n); roll(); run.on((ev) => { if (ev.code === 'case') roll(); }); }
+
+  // ----- voix et consigne du moment -----
+  const coach = createCoach(run, (t) => say(t, { keep: true }), { guided, crew });
+  const CUE = { left: 'M17 21V12H6M10 7l-5 5 5 5', right: 'M7 21V12h11M14 7l5 5-5 5', straight: 'M12 21V4M6 10l6-6 6 6', uturn: 'M7 21V9a5 5 0 0 1 10 0v7M13 12l4 4 4-4', back: 'M12 3v17M6 14l6 6 6-6', go: 'M12 20V5M5 12l7-7 7 7', flag: 'M6 21V4h12l-3 4 3 4H6', reset: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 9v6', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2', stop: 'M8 3h8l5 5v8l-5 5H8l-5-5V8ZM8 12h8', slow: 'M12 4v16M5 13l7 7 7-7', fuse: 'M13 3 6 13h5l-1 8 7-10h-5Z', power: 'M12 3v9M7 6a8 8 0 1 0 10 0', device: 'M3 6h18v12H3ZM10 9h8v5h-8ZM6 10h1M6 14h1' };
+  let cueH = '';
+  const paintCue = () => {
+    const c = coach.tick(performance.now() / 1000);
+    const el = $('#cue'); if (!c || !el) return;
+    if (c.kind !== cueH) { cueH = c.kind; el.dataset.kind = c.kind; $('#cueIc').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CUE[c.kind] || CUE.straight}"/></svg>`; }
+    if ($('#cueT').textContent !== c.title) $('#cueT').textContent = c.title;
+    if ($('#cueS').textContent !== c.sub) $('#cueS').textContent = c.sub;
+    // montre où appuyer
+    const hot = c.kind === 'go' ? 'plus' : c.kind === 'uturn' ? (run.car.v > 2.5 ? 'stop' : 'uturn') : c.key.startsWith('steer') ? (c.key.endsWith('gauche') ? 'left' : 'right') : c.kind === 'slow' ? 'minus' : '';
+    root.querySelectorAll('.drive button').forEach(b => b.classList.toggle('hot', b.dataset.d === hot));
+    root.querySelector('#dev [data-k="ENTER"]').classList.toggle('hot', c.kind === 'reset');
+  };
+  if ($('#cue')) $('#cue').onclick = () => coach.again();
+  const vxB = $('#vx');
+  const paintVx = () => { const v = isVoiceOn(); vxB.hidden = !voiceSupported(); vxB.innerHTML = `${icon(v ? 'voice' : 'novoice')}<span class="lbl"> Voix</span>`; vxB.classList.toggle('off', !v); vxB.setAttribute('aria-label', v ? 'Couper la voix' : 'Activer la voix'); vxB.setAttribute('aria-pressed', v); };
+  paintVx(); const offVx = onVoice(paintVx);
+  vxB.onclick = () => { const v = !isVoiceOn(); setVoiceOn(v); if (v) coach.again(); };
+  const moreB = $('#more');
+  const setMore = (o) => { root.querySelector('.sim').classList.toggle('more-open', o); moreB.setAttribute('aria-expanded', o); };
+  moreB.onclick = () => setMore(!root.querySelector('.sim').classList.contains('more-open'));
+  root.querySelector('.sim-grid').addEventListener('pointerdown', () => setMore(false));
   function toast(msg, cls = 'info') {
     const box = $('#toasts'); if (!box) return;
     const d = document.createElement('div'); d.className = 'toast ' + cls; d.textContent = msg; box.prepend(d);
@@ -358,7 +385,7 @@ export function startSim(root, scn, opts, onEnd) {
     run.advance(dt);
     eng.update((run.car.v || 0) * 3.6, run.car.target > run.car.v + 0.3 ? 1 : 0.15, !run.paused && !run.finished);
     if (view === 'map') drawTrack(canvas, run, { guided });
-    else { if (gl) gl.render(); else drawTrack3D(canvas, run, { guided }); drawTrack(mini, run, { guided, mini: true }); }
+    else scene.render();
     devUI.render();
     hud();
     slow += dt;
@@ -394,6 +421,7 @@ export function startSim(root, scn, opts, onEnd) {
   };
   const slowUpdate = () => {
     showRb();
+    paintCue();
     // bandeau
     const b = $('#banner');
     let txt = '';
@@ -430,7 +458,7 @@ export function startSim(root, scn, opts, onEnd) {
       m.querySelector('#qc').onclick = () => { m.hidden = true; };
     };
   };
-  function cleanup() { alive = false; cancelAnimationFrame(raf); eng.stop(); offMute(); offEng(); if (gl) { gl.dispose(); gl = null; } if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); try { speechSynthesis.cancel(); } catch { /* */ } }
+  function cleanup() { alive = false; cancelAnimationFrame(raf); eng.stop(); offMute(); offEng(); offVx(); resetVoice(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); }
   raf = requestAnimationFrame(frame);
   return { run, cleanup };
 }
@@ -520,7 +548,7 @@ export function renderDebrief(root, rep, scn, actions) {
     <a class="back" href="#/parcours">← Parcours</a>
     <div class="deb-head">
       <div><span class="eyebrow">${esc(rep.title)} · ${rep.mode === 'crew' ? 'Équipage' : 'Solo'} · ${rep.guided ? 'Guidé' : 'Examen'}${rep.replayFrom ? ` · rejeu depuis la case ${rep.replayFrom}` : ''}</span>
-      <h1>Débriefing</h1><span class="verdict ${vClass(rep.verdict)}">${icon(vClass(rep.verdict) === 'v-good' ? 'check' : 'flag')} ${esc(rep.verdict)}</span></div>
+      <h1>Débriefing</h1>${listenButton()}<span class="verdict ${vClass(rep.verdict)}">${icon(vClass(rep.verdict) === 'v-good' ? 'check' : 'flag')} ${esc(rep.verdict)}</span></div>
       <div class="score"><b>${rep.total}</b><span>points de pénalité</span>${rep.xp ? `<a class="xp-pill big" href="#/niveau">+${rep.xp} XP</a>` : ''}</div>
     </div>
     <div class="stats">
@@ -548,6 +576,8 @@ export function renderDebrief(root, rep, scn, actions) {
     </div>
     <div class="card"><h2>Déroulé</h2><ol class="timeline">${ev.map(e => `<li class="c-${e.cat}${e.pen ? ' pen' : ''}"><time>${mmss(e.t)}</time><span class="chip">${esc(CATS[e.cat] || e.cat)}</span> ${esc(e.msg)}${e.pen ? ` <b>+${e.pen}</b>` : ''}</li>`).join('')}</ol></div>
   </section>`;
+  const todo = [...new Set(rep.events.filter(e => REMEDY[e.code] && e.pen > 0).map(e => REMEDY[e.code].label))].slice(0, 2);
+  say(debriefTalk(rep.verdict, rep.total === 0, todo));
   root.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => actions.replay(Number(b.dataset.replay)));
   const rs = root.querySelector('#repAny'); if (rs) rs.onclick = () => actions.replay(Number(root.querySelector('#repSel').value));
   root.querySelector('#again').onclick = () => actions.again();

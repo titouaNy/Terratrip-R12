@@ -1,5 +1,6 @@
 // Affichage : mode simple (par défaut) et taille du texte, enregistrés sur l'appareil.
 import { store } from './storage.js';
+import { voicePanel, bindVoicePanel } from './voice.js';
 
 export const TEXT_SIZES = [
   { n: 1, label: 'Normal', short: 'A' },
@@ -33,7 +34,8 @@ export function applyDisplay() {
 export function displayPanel() {
   const ts = textSize(), simple = isSimple();
   return `<section class="card disp" aria-labelledby="dispT">
-    <h2 id="dispT">Affichage</h2>
+    <h2 id="dispT">Voix et affichage</h2>
+    ${voicePanel()}
     <div class="disp-row">
       <span class="disp-l" id="tsL">Taille du texte</span>
       <div class="disp-seg" role="group" aria-labelledby="tsL">${TEXT_SIZES.map(t => `<button type="button" data-ts="${t.n}" aria-pressed="${t.n === ts}" class="ts-b ts-b${t.n}"><span aria-hidden="true">${t.short}</span><small>${t.label}</small></button>`).join('')}</div>
@@ -50,6 +52,7 @@ export function displayPanel() {
 
 /** Branche les boutons d'un displayPanel() ; rerender est appelé après chaque choix. */
 export function bindDisplayPanel(root, rerender) {
+  bindVoicePanel(root, rerender);
   root.querySelectorAll('.disp [data-ts]').forEach(b => { b.onclick = () => { setTextSize(b.dataset.ts); rerender(); }; });
   root.querySelectorAll('.disp [data-simple]').forEach(b => { b.onclick = () => { setSimple(b.dataset.simple === '1'); rerender(); }; });
 }

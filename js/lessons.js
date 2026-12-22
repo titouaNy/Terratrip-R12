@@ -1,5 +1,6 @@
 // Mini-leçons interactives : quand l'utiliser → démonstration → à toi → résultat attendu → effet d'un mauvais appui.
 import { icon } from './ui.js';
+import { photoHead } from './art.js';
 import { confetti } from './fx.js';
 import { record } from './mastery.js';
 import { ok as sndOk, bad as sndBad } from './sound.js';
@@ -7,6 +8,8 @@ import { Terratrip, fmtDist, fmtHMS, fmtMS } from './device.js';
 import { mountDevice, KEY_NAMES } from './device-ui.js';
 import { deviceConfig } from './profiles.js';
 import { store } from './storage.js';
+import { say as speak, htmlToText, listenButton, isVoiceOn } from './voice.js';
+import { hintTalk, quizTalk, doneTalk } from './paroles.js';
 import { award, PTS, lessonXp, xpState } from './xp.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -31,7 +34,7 @@ export const EFFECTS = {
   cal_set: 'Numéro d’étalonnage modifié.',
   test_on: 'Essai d’affichage : tous les segments s’allument. N’importe quelle touche pour sortir.',
 };
-const NOOP = {
+export const NOOP = {
   clr_short: 'Le CLR du haut ne fait rien en appui court sur cet écran. Maintenu 3 s, il efface le TOTAL : à éviter en route !',
   screen: 'Cette touche n’a pas d’effet sur cet écran.',
   off: 'L’appareil est éteint : allume-le avec l’interrupteur (le petit levier à droite du boîtier simulé).',
@@ -294,6 +297,31 @@ export const REMEDY = {
   cp_missed: { lesson: 'regularite', step: 'À toi : fais la lecture', label: 'Calculer son avance ou son retard' },
   overspeed: { lesson: 'regularite', step: 'Retard dans un village', label: 'Gérer un retard sans excès de vitesse' },
 };
+/** Ce que la voix dit en arrivant sur une étape. */
+const BLOCK = /<p\b[^>]*>[\s\S]*?<\/p>|<li\b[^>]*>[\s\S]*?<\/li>|<div><dt>[\s\S]*?<\/div>/g;
+/** Découpe une consigne en morceaux lus un par un : le HTML reçoit un repère data-seg par morceau, et la voix le texte de chacun. */
+export function segments(html) {
+  const talk = []; const [main, ...rest] = String(html || '').split(/(?=<details)/);
+  const out = main.replace(BLOCK, (m) => { const t = htmlToText(m); if (!t) return m; talk.push(t); return m.replace(/^<(\w+)/, `<$1 data-seg="${talk.length - 1}"`); });
+  return { html: out + rest.join(''), talk };
+}
+const KEY_RE = [['SWITCH', /interrupteur/i], ['ENTER', /CLR du bas/], ['CLR', /CLR du haut/], ['CALSET', /CAL SET/], ['DISSET', /DIS SET/], ['TIMESET', /TIME SET/], ['CAL', /\bCAL\b(?! SET)/], ['DIS', /\bDIS\b(?! SET)/], ['TIME', /\bTIME\b(?! SET)/], ['TSD', /\bTSD\b/], ['FRZ', /\bFRZ\b/], ['PROBE', /\bPROBE\b/], ['PM', /\+\/−|±/]];
+/** Touches de l'appareil citées dans un texte. */
+export const keysIn = (text) => KEY_RE.filter(([, re]) => re.test(text)).map(([k]) => k);
+
+export function stepTalk(s, practice = false) {
+  const title = s.title.replace(/^À toi : (.)/, (_, c) => 'À toi. ' + c.toUpperCase());
+  if (practice && s.t === 'task') return `${s.brief || title}`;
+  if (s.t === 'quiz') return `Question. ${s.q} ${s.choices.map((c, k) => `Réponse ${k + 1} : ${c.t}.`).join(' ')}`;
+  const end = s.t === 'demo' ? ' Appuie sur Voir la démonstration.' : '';
+  return `${title}. ${htmlToText(s.html)}${end}`;
+}
+/** Morceaux dits à l'arrivée sur une étape : le titre, puis chaque bloc de la consigne. */
+export function stepSpeech(s) {
+  const title = s.title.replace(/^À toi : (.)/, (_, c) => 'À toi. ' + c.toUpperCase()) + '.';
+  if (s.t === 'quiz') return ['Question.', s.q, ...s.choices.map((c, k) => `Réponse ${k + 1}. ${c.t}.`)];
+  return [title, ...segments(s.html).talk];
+}
 /** Lien vers une étape de leçon, par son titre. */
 export function stepLink(lessonId, title) {
   const L = LESSONS.find(l => l.id === lessonId);
@@ -357,8 +385,7 @@ export function renderLessonList(root) {
   const GI = { Appareil: ['device', 'blue'], Roadbook: ['tulip', ''], 'Régularité': ['clock', 'amber'] };
   const nAll = LESSONS.filter(l => done[l.id]).length;
   const xpKeys = xpState().keys;
-  root.innerHTML = `<section class="page"><div class="page-head"><div><span class="eyebrow">Une manipulation à la fois</span><h1>Leçons</h1><p class="lead">3 à 8 minutes chacune. Profil : <b>${esc(cfg.caps.name)}</b>. Les leçons de roadbook et de régularité ne dépendent pas du modèle.</p></div>
-    <div style="min-width:200px"><p class="small" style="margin:0 0 .3rem">${nAll}/${LESSONS.length} terminées</p><div class="progress"><i style="width:${nAll / LESSONS.length * 100}%"></i></div></div></div>
+  root.innerHTML = `<section class="page">${photoHead('dune', 'Leçons', 'Une manipulation à la fois, 3 à 8 minutes chacune. La voix te guide et la touche à regarder s’allume.', `<div class="ph-p"><b>${nAll} sur ${LESSONS.length}</b> terminées<div class="progress"><i style="width:${nAll / LESSONS.length * 100}%"></i></div></div>`)}
     ${Object.entries(groups).map(([g, ls]) => { const gi = GI[g] || ['book', '']; const nd = ls.filter(l => done[l.id]).length; return `<h2 class="section-t">${icon(gi[0])} ${esc(g)} <span class="count">${nd}/${ls.length}</span></h2><div class="grid">${ls.map(l => { const why = l.need ? l.need(cfg) : null; return `<a class="card lesson ${done[l.id] ? 'done' : ''} ${why ? 'na' : ''}" href="#/lecon/${l.id}">
       <div class="l-top"><span class="tile-ic ${gi[1]}">${icon(ICO[l.id] || 'book')}</span>${done[l.id] ? `<span class="done-mark" title="Leçon terminée">${icon('check')}</span>` : ''}</div>
       <h3>${esc(l.title)}</h3>${why ? `<p class="small" style="margin:0">${esc(why)}</p>` : ''}
@@ -399,13 +426,13 @@ export function runLesson(root, id, go, opts = {}) {
     <a class="back" href="${practice ? '#/' : '#/lecons'}">← ${practice ? 'Accueil' : 'Leçons'}</a>
     <div class="lesson-grid">
       <div class="lesson-text">
-        <span class="eyebrow">${esc(L.cat)} · ${esc(L.dur)}</span><h1>${esc(L.title)}</h1>
+        <span class="eyebrow">${esc(L.title)}</span><h1>${esc(L.title)}</h1>
         ${practice ? '<p class="small">Seul face à l’appareil : une consigne courte, comme en course. Aucun indice tant que tu n’as pas cliqué sur « Je ne sais pas ».</p>' : ''}
         ${lessonNA ? `<p class="warn-t">${esc(lessonNA)} Tu peux lire la leçon ; les exercices de cette fonction sont désactivés pour ton profil.</p>` : ''}
         <ol class="steps" id="steps">${L.steps.map((s, k) => `<li data-k="${k}"><button type="button" data-go="${k}" title="Aller à l’étape ${k + 1} : ${esc(s.title)}">${k + 1}. ${esc(s.title.replace(/^À toi : (.)/, (_, c) => c.toUpperCase()))}</button></li>`).join('')}</ol>
         <div class="step card" id="step"></div>
         <div class="feedback" id="fb" hidden></div>
-        <div class="row nav"><button class="btn ghost" id="prev">← Précédent</button><button class="btn ghost" id="redo" title="Remet l’appareil et le banc comme au début de l’étape">↺ Recommencer l’étape</button><button class="btn primary" id="next">Suivant →</button></div>
+        <div class="row nav"><button class="btn ghost" id="prev" aria-label="Étape précédente">←<span> Précédent</span></button><button class="btn ghost" id="redo" title="Remet l’appareil et le banc comme au début de l’étape" aria-label="Recommencer l’étape">↺<span> Recommencer l’étape</span></button><button class="btn primary" id="next">Suivant →</button></div>
       </div>
       <div class="lesson-dev">
         <div class="mission-pin" id="pin" hidden></div>
@@ -434,6 +461,7 @@ export function runLesson(root, id, go, opts = {}) {
       lastFeedback = msg; fb.hidden = false; fb.className = 'feedback';
       fb.innerHTML = `<b>Ce que ton appui a fait :</b> ${esc(msg)}` + (errors >= 3 && !helped.has(i)
         ? `<p class="help-nudge">${icon('sparkle')} Plusieurs essais sans succès : prends une <button class="linkish" data-hint="1">piste</button>, ou regarde <button class="linkish" data-hint="3">« Montre-moi »</button>. Tu peux aussi <button class="linkish" data-redo>recommencer l’étape</button>.</p>` : '');
+      speak(msg, { keep: true });
       fb.querySelectorAll('[data-hint]').forEach(b => b.onclick = () => openHint(Number(b.dataset.hint)));
       fb.querySelectorAll('[data-redo]').forEach(b => b.onclick = () => showStep());
     }
@@ -450,7 +478,7 @@ export function runLesson(root, id, go, opts = {}) {
   const markDone = () => { stepDone = true; doneSteps.add(i); paintSteps(); updNav(); };
 
   // indices progressifs : 1 = une piste, 2 = la solution, 3 = « Montre-moi » sur l'appareil
-  const openHint = (lv) => {
+  const openHint = (lv, quiet) => {
     const s = L.steps[i];
     if (!s || s.t !== 'task') return;
     helped.add(i);
@@ -459,10 +487,28 @@ export function runLesson(root, id, go, opts = {}) {
     if (lv >= 2) box.querySelector('[data-l="2"]').hidden = false;
     box.querySelectorAll('[data-hint]').forEach(b => { if (Number(b.dataset.hint) <= lv && Number(b.dataset.hint) < 3) b.classList.add('used'); });
     if (lv === 3 && s.show) showMe(s);
+    else if (!quiet) speak(hintTalk(s, lv >= 2), { keep: true });
   };
 
-  const showStep = () => {
-    token++; playing = false; showing = false;
+  // la voix lit un morceau : il passe au premier plan, et les touches citées s'allument sur l'appareil
+  const lightKeys = (list) => { root.querySelectorAll('#ldev .lit').forEach(b => b.classList.remove('lit')); list.forEach(k => { const b = ui.keyEl(k); if (b) b.classList.add('lit'); }); };
+  const follow = (k) => {
+    const box = $('#step'); if (!box) return;
+    box.querySelectorAll('.reading').forEach(e => e.classList.remove('reading'));
+    const el = k > 0 ? box.querySelector(`[data-seg="${k - 1}"]`) : null;
+    box.classList.toggle('follow', !!el);
+    if (!el) return lightKeys([]);
+    el.classList.add('reading');
+    lightKeys(L.steps[i] && L.steps[i].t === 'quiz' ? [] : keysIn((el.querySelector('dt') || el).textContent));
+    el.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); // les marges de défilement laissent voir l'appareil
+  };
+
+  let lastAct = 0, offered = false; // élève immobile sur un exercice : la voix propose de l'aide, une seule fois
+  root.addEventListener('pointerdown', () => { lastAct = performance.now(); });
+
+  const showStep = (quiet) => {
+    lastAct = performance.now(); offered = false;
+    token++; lightKeys([]); $('#step').classList.remove('follow'); playing = false; showing = false;
     const s = L.steps[i];
     stepDone = false; lastFeedback = ''; fb.hidden = true; errors = 0; t0 = performance.now();
     $('.lesson-text .nav').hidden = false;
@@ -472,24 +518,27 @@ export function runLesson(root, id, go, opts = {}) {
     preparing = true; try { prepareStep(dev, bench, s, !na); } finally { preparing = false; }
     bench.speed = Number($('#spd').value);
     ev = []; // les événements de la préparation ne comptent pas
-    let h = `<span class="step-n">${practice ? `Geste ${i + 1} sur ${L.steps.length}` : `Étape ${i + 1} sur ${L.steps.length}`}${doneSteps.has(i) ? ' · <span class="ok-t">déjà validée</span>' : ''}</span><h2>${esc(practice ? s.title.replace(/^À toi : (.)/, (_, c) => c.toUpperCase()) : s.title)}</h2>`;
-    if (na) { h += `${s.html || ''}<p class="warn-t">${esc(na)}</p>`; }
+    const sg = segments(s.t === 'quiz' ? `<p class="q">${esc(s.q)}</p>` : s.html);
+    const usesBench = s.t !== 'info' && s.t !== 'quiz' && s.t !== 'drill' && (bench.stopAt != null || bench.rolling || bench.armOnClear || bench.armOnDir || (s.seq || []).some(x => x.roll) || /banc|roule/i.test(s.html || ''));
+    const page = $('.lesson-page'); page.dataset.t = na ? 'info' : s.t; page.classList.toggle('no-bench', !usesBench);
+    let h = `<span class="step-n">${practice ? `Geste ${i + 1} sur ${L.steps.length}` : `Étape ${i + 1} sur ${L.steps.length}`}${doneSteps.has(i) ? ' · <span class="ok-t">déjà validée</span>' : ''}</span><h2>${esc(practice ? s.title.replace(/^À toi : (.)/, (_, c) => c.toUpperCase()) : s.title)}</h2>${listenButton()}`;
+    if (na) { h += `${sg.html}<p class="warn-t">${esc(na)}</p>`; }
     else if (practice && s.t === 'task') {
       h += `<p class="brief">${esc(s.brief || '')}</p><p class="status" id="status">À toi de jouer… <span class="timer" id="timer">0 s</span></p>
         <div class="row"><button class="btn ghost small" id="giveup">Je ne sais pas</button></div><div id="solution" hidden></div>`;
     }
-    else if (s.t === 'info') { h += s.html; }
-    else if (s.t === 'demo') { h += s.html + '<button class="btn primary" id="play">▶ Voir la démonstration</button><p class="demo-say" id="say"></p>'; }
+    else if (s.t === 'info') { h += sg.html; }
+    else if (s.t === 'demo') { h += sg.html + '<button class="btn primary" id="play">▶ Voir la démonstration</button><p class="demo-say" id="say"></p>'; }
     else if (s.t === 'task') {
-      h += `<div class="mission"><span class="m-l">${icon('target')} Ta mission</span>${s.html}</div><div class="expect"><span class="m-l">${icon('check')} Réussi quand l’écran montre</span><span class="exp-v">${esc(s.expect)}</span></div>
+      h += `<div class="mission"><span class="m-l">${icon('target')} Ta mission</span>${sg.html}</div><div class="expect"><span class="m-l">${icon('check')} Réussi quand l’écran montre</span><span class="exp-v">${esc(s.expect)}</span></div>
         <div class="hints" id="hintBox"><span class="small">Besoin d’aide ?</span>
           ${s.clue ? '<button class="btn ghost small" data-hint="1">💡 Une piste</button>' : ''}<button class="btn ghost small" data-hint="2">La solution</button>${s.show ? '<button class="btn ghost small" data-hint="3">▶ Montre-moi</button>' : ''}
           ${s.clue ? `<p class="hint-l" data-l="1" hidden><b>Piste :</b> ${esc(s.clue)}</p>` : ''}<p class="hint-l" data-l="2" hidden><b>Solution :</b> ${s.hint}</p></div>
         <p class="demo-say" id="say"></p><p class="status" id="status">À toi de jouer sur l’appareil…</p>`;
     }
     else if (s.t === 'quiz') {
-      h += `<p class="q">${esc(s.q)}</p><div class="choices">${s.choices.map((c, k) => `<button class="choice" data-k="${k}">${esc(c.t)}</button>`).join('')}</div><p class="why" id="why"></p>`;
-    } else if (s.t === 'drill') { h += s.html + '<div id="drill"></div>'; }
+      h += `${sg.html}<div class="choices">${s.choices.map((c, k) => `<button class="choice" data-k="${k}" data-seg="${k + 1}"><i>${k + 1}</i><span>${esc(c.t)}</span></button>`).join('')}</div><p class="why" id="why"></p>`;
+    } else if (s.t === 'drill') { h += sg.html + '<div id="drill"></div>'; }
     $('#step').innerHTML = h;
     const pin = $('#pin'), isTask = s.t === 'task' && !na;
     pin.hidden = !isTask;
@@ -503,6 +552,7 @@ export function runLesson(root, id, go, opts = {}) {
       $('#step').querySelectorAll('.choice').forEach(b => b.onclick = () => {
         const c = s.choices[Number(b.dataset.k)];
         b.classList.remove('ok', 'bad'); void b.offsetWidth; b.classList.add(c.ok ? 'ok' : 'bad');
+        speak(quizTalk(c), { keep: true });
         $('#why').innerHTML = `${c.ok ? '✓ ' : '✗ '}${esc(c.why)}`;
         if (c.ok) {
           markDone(); sndOk();
@@ -510,6 +560,12 @@ export function runLesson(root, id, go, opts = {}) {
           else if (!practice) { if (!xpState().keys[`step:${stepKey()}`]) award(`retry:${stepKey()}`, PTS.quizRetry, 'Bonne réponse'); }
         } else { sndBad(); quizMiss.add(i); }
       });
+    }
+    if (na) speak(`${s.title}. ${na}`, { quiet });
+    else if (practice && s.t === 'task') speak(stepTalk(s, true), { quiet });
+    else { // lecture suivie ; une démonstration s'enchaîne toute seule après sa consigne
+      const my = token;
+      speak(stepSpeech(s), { quiet, onSeg: follow, onEnd: () => { if (my !== token) return; if (s.t === 'demo') playDemo(s); else if (s.t === 'info') $('#next').classList.add('nudge'); } });
     }
     if (s.t === 'demo' && !na) $('#play').onclick = () => playDemo(s);
     if (s.t === 'drill' && !na) drill(s);
@@ -526,7 +582,7 @@ export function runLesson(root, id, go, opts = {}) {
     try {
       for (const st of seq) {
         if (!live()) return false;
-        if (st.say && say) say.textContent = st.say;
+        if (st.say && say) { say.textContent = st.say; speak(st.say, { keep: true }); }
         if (st.roll === 'start') bench.rolling = true;
         if (st.roll === 'done') {
           const sp = bench.speed; bench.speed = 110; bench.rolling = true;
@@ -536,7 +592,7 @@ export function runLesson(root, id, go, opts = {}) {
         }
         if (st.k === 'SWITCH') { ui.flash('SWITCH'); dev.toggleSwitch(); }
         else if (st.k) { ui.flash(st.k); dev.keyDown(st.k, performance.now()); await wait(st.hold || 220); if (!live()) return false; dev.keyUp(st.k, performance.now()); }
-        await wait(st.wait || (st.say ? 1400 : 450));
+        await wait(st.wait || (st.say ? (isVoiceOn() ? Math.max(1400, st.say.length * 62) : 1400) : 450));
       }
       return live();
     } finally { if (my === token) playing = false; }
@@ -560,9 +616,10 @@ export function runLesson(root, id, go, opts = {}) {
     const say = $('#say');
     const ok = await runSeq(s.show, say);
     if (!ok) return;
+    speak('À toi maintenant. L’étape repart de zéro.', { keep: true });
     say.textContent = 'À toi maintenant : l’étape repart de zéro.';
     await wait(1600);
-    if (L.steps[i] === s && !stepDone) { const keep = $('#say') && $('#say').textContent; showStep(); helped.add(i); openHint(2); if ($('#say')) $('#say').textContent = keep; }
+    if (L.steps[i] === s && !stepDone) { const keep = $('#say') && $('#say').textContent; showStep(true); helped.add(i); openHint(2, true); if ($('#say')) $('#say').textContent = keep; }
   };
 
   // séance : « Je ne sais pas » compte comme un échec et montre la solution
@@ -613,9 +670,11 @@ export function runLesson(root, id, go, opts = {}) {
     $('#prev').disabled = i === 0;
     $('#prev').hidden = !!practice;
     $('#next').disabled = false;
-    $('#next').className = ok ? 'btn primary' : 'btn ghost';
+    $('#next').className = ok ? `btn primary${stepDone && L.steps[i] && L.steps[i].t !== 'info' && L.steps[i].t !== 'demo' ? ' nudge' : ''}` : 'btn ghost';
     $('#next').innerHTML = last ? `Terminer ${icon('check')}` : ok ? 'Suivant →' : 'Passer cette étape →';
   };
+  // toucher une ligne ou une touche citée la montre sur l'appareil
+  $('#step').addEventListener('click', (e) => { const el = e.target.closest('kbd, .keymap > div'); if (!el || e.target.closest('button, a, summary')) return; const ks = keysIn((el.querySelector('dt') || el).textContent); lightKeys(ks); setTimeout(() => lightKeys([]), 1800); });
   $('#prev').onclick = () => goStep(i - 1);
   $('#redo').onclick = () => showStep();
   $('#next').onclick = () => {
@@ -631,6 +690,8 @@ export function runLesson(root, id, go, opts = {}) {
     if (st) { st.innerHTML = practice ? `✓ Réussi en ${secs} s` : '✓ Réussi !'; st.className = 'status ok'; }
     fb.hidden = true;
     sndOk();
+    speak(practice ? 'Réussi.' : `Bravo, réussi ! ${i < L.steps.length - 1 ? 'Appuie sur Suivant.' : 'Appuie sur Terminer.'}`, { keep: true });
+    const stamp = document.createElement('div'); stamp.className = 'stamp'; stamp.innerHTML = icon('check'); $('#ldev').appendChild(stamp); setTimeout(() => stamp.remove(), 1900); confetti($('#ldev'));
     const pin = $('#pin'); if (pin) { pin.classList.add('ok'); const sm = pin.querySelector('small'); if (sm) sm.textContent = '✓ Réussi'; }
     if (!results[i]) {
       const clean = !helped.has(i); results[i] = clean ? 'ok' : 'help'; if (practice || clean) record(s.g, clean);
@@ -677,6 +738,7 @@ export function runLesson(root, id, go, opts = {}) {
       <p class="xp-sum"><b>${lx.got}/${lx.max} XP</b> dans cette leçon${lx.got < lx.max ? ' · refais les exercices sans aide pour gagner le reste' : ' · toute l’expérience est gagnée'}. <a href="#/niveau">Mon niveau</a></p>
       <div class="row">${nxt ? `<a class="btn primary" href="#/lecon/${nxt.id}">${icon('play')} Leçon suivante : ${esc(nxt.title)}</a>` : `<a class="btn primary" href="#/parcours">${icon('route')} Passer aux parcours</a>`}
       <a class="btn ghost" href="#/lecons">Toutes les leçons</a><a class="btn ghost" href="#/">Mon programme</a></div>`;
+    speak(doneTalk(nxt));
     confetti($('#step'));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -713,6 +775,7 @@ export function runLesson(root, id, go, opts = {}) {
         let ok = false;
         try { ok = s.check({ dev, bench, ev }); } catch { ok = false; }
         if (ok) succeed(s);
+        else if (!practice && !offered && !helped.has(i) && now - lastAct > 30000) { offered = true; const hb = $('#hintBox'); if (hb) hb.classList.add('offer'); if (s.clue && s.show) speak('Besoin d’aide ? Appuie sur Une piste, ou sur Montre-moi.', { keep: true }); }
       }
     }
     requestAnimationFrame(frame);
