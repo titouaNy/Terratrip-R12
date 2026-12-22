@@ -3,7 +3,7 @@
 // 1. CORE (l'app et ses images) est mis en cache à l'installation, d'un seul bloc ;
 // 2. les phrases enregistrées de la voix (voix/*.mp3) sont complétées ensuite, fichier par fichier, à chaque ouverture
 //    tant qu'il en manque. En attendant, elles sont lues en ligne, ou restent écrites à l'écran. Elles ont leur propre cache, gardé d'une version à l'autre.
-const VERSION = 'cr12-v30';
+const VERSION = 'cr12-v31';
 const VOICE = 'cr12-voix-3'; // changer à chaque réenregistrement, même à texte identique
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/fx.css', './css/journee.css', './css/learn.css', './css/simple.css',
