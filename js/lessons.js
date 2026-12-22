@@ -381,15 +381,14 @@ export function renderLessonList(root) {
   const done = store.lessons();
   const groups = {};
   for (const l of LESSONS) (groups[l.cat] = groups[l.cat] || []).push(l);
-  const ICO = { 'prise-en-main': 'device', 'total-partiel': 'tulip', 'etalonnage-auto': 'gauge', 'etalonnage-manuel': 'wrench', gel: 'snow', correction: 'target', inverse: 'swap', sonde: 'probe', chrono: 'stopwatch', moyenne: 'gauge', regularite: 'clock', recalage: 'compass', pannes: 'flag' };
-  const GI = { Appareil: ['device', 'blue'], Roadbook: ['tulip', ''], 'Régularité': ['clock', 'amber'] };
   const nAll = LESSONS.filter(l => done[l.id]).length;
   const xpKeys = xpState().keys;
+  const GEN = { Appareil: 'L’appareil', Roadbook: 'Le roadbook', 'Régularité': 'La régularité' };
+  const first = LESSONS.find(l => !done[l.id] && !(l.need && l.need(cfg)));
   root.innerHTML = `<section class="page">${photoHead('dune', 'Leçons', 'Une manipulation à la fois, 3 à 8 minutes chacune. La voix te guide et la touche à regarder s’allume.', `<div class="ph-p"><b>${nAll} sur ${LESSONS.length}</b> terminées<div class="progress"><i style="width:${nAll / LESSONS.length * 100}%"></i></div></div>`)}
-    ${Object.entries(groups).map(([g, ls]) => { const gi = GI[g] || ['book', '']; const nd = ls.filter(l => done[l.id]).length; return `<h2 class="section-t">${icon(gi[0])} ${esc(g)} <span class="count">${nd}/${ls.length}</span></h2><div class="grid">${ls.map(l => { const why = l.need ? l.need(cfg) : null; return `<a class="card lesson ${done[l.id] ? 'done' : ''} ${why ? 'na' : ''}" href="#/lecon/${l.id}">
-      <div class="l-top"><span class="tile-ic ${gi[1]}">${icon(ICO[l.id] || 'book')}</span>${done[l.id] ? `<span class="done-mark" title="Leçon terminée">${icon('check')}</span>` : ''}</div>
-      <h3>${esc(l.title)}</h3>${why ? `<p class="small" style="margin:0">${esc(why)}</p>` : ''}
-      <div class="l-foot">${icon('clock')} ${l.dur} · ${l.steps.length} étapes${done[l.id] ? ' · <span class="ok-t">faite</span>' : ''}${(({ got, max }) => `<span class="xp-pill${got >= max ? ' full' : ''}" title="Expérience gagnée dans cette leçon">${got}/${max} XP</span>`)(lessonXp(l, xpKeys))}</div></a>`; }).join('')}</div>`; }).join('')}</section>`;
+    ${Object.entries(groups).map(([g, ls]) => `<section class="gen"><header><h2>${esc(GEN[g] || g)}</h2><p>${ls.filter(l => done[l.id]).length} sur ${ls.length}</p></header><ol>${ls.map(l => {
+      const why = l.need ? l.need(cfg) : null, { got, max } = lessonXp(l, xpKeys), pc = done[l.id] ? 100 : Math.round(got / max * 100);
+      return `<li class="${done[l.id] ? 'done' : l === first ? 'now' : ''}${why ? ' na' : ''}"><a href="#/lecon/${l.id}"><b>${esc(l.title)}</b><small>${why ? esc(why) : `${l.dur}${done[l.id] ? ', faite' : l === first ? ', à faire maintenant' : ''}`}</small>${done[l.id] ? icon('check') : icon('arrow')}<i class="gen-p"><i style="width:${pc}%"></i></i></a></li>`; }).join('')}</ol></section>`).join('')}</section>`;
 }
 
 /**
@@ -545,7 +544,7 @@ export function runLesson(root, id, go, opts = {}) {
     if (isTask) { pin.className = 'mission-pin'; pin.innerHTML = `${icon('target')}<span><small>${practice ? `Geste ${i + 1}/${L.steps.length}` : `Ta mission · étape ${i + 1}/${L.steps.length}`}</small>${esc(s.brief || shortT(s))}</span>`; }
     const stEl = $('#step'); stEl.classList.remove('swap'); void stEl.offsetWidth; stEl.classList.add('swap');
     $('#redo').hidden = na || s.t === 'info';
-    if (na || s.t === 'info' || s.t === 'demo') markDone(); // une démonstration compte dès qu'elle est ouverte
+    if (na || s.t === 'demo' || (s.t === 'info' && (practice || sg.talk.length <= 2))) markDone(); // une démonstration compte dès qu'elle est ouverte
     $('#step').querySelectorAll('[data-hint]').forEach(b => b.onclick = () => openHint(Number(b.dataset.hint)));
     if (practice && s.t === 'task' && !na) $('#giveup').onclick = () => giveUp(s);
     if (s.t === 'quiz' && !na) {
@@ -563,7 +562,7 @@ export function runLesson(root, id, go, opts = {}) {
     }
     if (na) speak(`${s.title}. ${na}`, { quiet });
     else if (practice && s.t === 'task') speak(stepTalk(s, true), { quiet });
-    else { // lecture suivie ; une démonstration s'enchaîne toute seule après sa consigne
+    else if (s.t !== 'info' || sg.talk.length <= 2) { // lecture suivie ; une démonstration s'enchaîne toute seule après sa consigne
       const my = token;
       speak(stepSpeech(s), { quiet, onSeg: follow, onEnd: () => { if (my !== token) return; if (s.t === 'demo') playDemo(s); else if (s.t === 'info') $('#next').classList.add('nudge'); } });
     }
@@ -571,7 +570,28 @@ export function runLesson(root, id, go, opts = {}) {
     if (s.t === 'drill' && !na) drill(s);
     paintSteps();
     updNav();
+    beats = 0; beat = -1; $('#step').classList.remove('beats', 'last');
+    if (!practice && !na && s.t === 'info' && sg.talk.length > 2) {
+      beats = sg.talk.length; $('#step').classList.add('beats');
+      $('#step').insertAdjacentHTML('beforeend', '<p class="beat-f"><span id="beatN"></span><button type="button" class="linkish" id="beatAll">Tout afficher</button></p>');
+      $('#beatAll').onclick = allBeats; showBeat(0, quiet);
+    }
   };
+  // Une étape à lire se découvre une idée à la fois : le texte en grand, et la touche dont on parle allumée.
+  let beats = 0, beat = -1;
+  const showBeat = (k, quiet) => {
+    beat = k; const box = $('#step'), s = L.steps[i];
+    box.querySelectorAll('.beat').forEach(e => e.classList.remove('beat'));
+    const el = box.querySelector(`[data-seg="${k}"]`); if (el) el.classList.add('beat');
+    box.classList.toggle('last', k === beats - 1);
+    lightKeys(el ? keysIn((el.querySelector('dt') || el).textContent) : []);
+    const li = root.querySelector('#steps li.cur'); if (li) li.style.setProperty('--p', `${(k + 1) / beats * 100}%`);
+    const n = $('#beatN'); if (n) n.textContent = `${k + 1} sur ${beats}`;
+    const T = stepSpeech(s); speak(k ? [T[k + 1]] : T.slice(0, 2), { quiet });
+    if (k === beats - 1) markDone(); else { updNav(); $('#next').className = 'btn primary'; $('#next').textContent = 'Suivant →'; }
+    $('#prev').disabled = i === 0 && k === 0;
+  };
+  const allBeats = () => { beats = 0; beat = -1; $('#step').classList.remove('beats'); lightKeys([]); markDone(); };
   const goStep = (k) => { if (k < 0 || k >= L.steps.length) return; i = k; showStep(); };
 
   // Rejoue une séquence de touches sur l'appareil. Annulée dès qu'on change d'étape.
@@ -675,9 +695,10 @@ export function runLesson(root, id, go, opts = {}) {
   };
   // toucher une ligne ou une touche citée la montre sur l'appareil
   $('#step').addEventListener('click', (e) => { const el = e.target.closest('kbd, .keymap > div'); if (!el || e.target.closest('button, a, summary')) return; const ks = keysIn((el.querySelector('dt') || el).textContent); lightKeys(ks); setTimeout(() => lightKeys([]), 1800); });
-  $('#prev').onclick = () => goStep(i - 1);
+  $('#prev').onclick = () => beats && beat > 0 ? showBeat(beat - 1) : goStep(i - 1);
   $('#redo').onclick = () => showStep();
   $('#next').onclick = () => {
+    if (beats && beat < beats - 1) return showBeat(beat + 1);
     if (practice && !stepDone && !results[i] && L.steps[i].t === 'task') { results[i] = 'ko'; record(L.steps[i].g, false); } // passé = à revoir
     if (i < L.steps.length - 1) goStep(i + 1); else finished();
   };
@@ -707,7 +728,7 @@ export function runLesson(root, id, go, opts = {}) {
     bench.rolling = false;
     fb.hidden = true;
     $('.lesson-text .nav').hidden = true;
-    $('#step').classList.add('done-screen');
+    $('#step').classList.add('done-screen'); $('#step').classList.remove('beats'); $('.lesson-page').dataset.t = 'done';
     const last = i; i = -1; paintSteps();
     if (practice) {
       const ok = L.steps.filter((_, k) => results[k] === 'ok').length;
