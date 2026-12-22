@@ -416,7 +416,16 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* pas de mode hors connexion */ });
   // Complète en arrière-plan les phrases de la voix pas encore en cache (voir sw.js).
   navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'voice') extraState = e.data; });
-  navigator.serviceWorker.ready.then(r => { if (r.active) r.active.postMessage({ type: 'fill', urls: [...CLIPS].map(id => `./voix/${id}.mp3`) }); });
+  // Lors d’une mise à jour, ready peut encore désigner l’ancien service worker.
+  let filling = null;
+  const fill = worker => {
+    if (!worker || worker === filling) return;
+    filling = worker;
+    extraState = null;
+    worker.postMessage({ type: 'fill', urls: [...CLIPS].map(id => `./voix/${id}.mp3`) });
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => fill(navigator.serviceWorker.controller));
+  navigator.serviceWorker.ready.then(r => fill(navigator.serviceWorker.controller || r.active));
 }
 applyDisplay();
 initFx();
