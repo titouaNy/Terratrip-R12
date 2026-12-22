@@ -16,7 +16,7 @@ import { initFx, transition, enhance, moveNav, heroBanner } from './fx.js';
 import { initXp, xpCard, renderLevel } from './xp.js';
 import { say, resetVoice, listenButton, isVoiceOn, setVoiceOn, onVoice, voiceSupported } from './voice.js';
 import { PITCH, homeTalk } from './paroles.js';
-import { dunes, gate, track, photoHead } from './art.js';
+import { photoHead } from './art.js';
 import { filmHero, playFilm } from './cine.js';
 import { CLIPS } from './voix.js';
 import { isSimple, applyDisplay, displayPanel, bindDisplayPanel, nextTextSize, textSize, TEXT_SIZES, onDisplay } from './display.js';
@@ -180,6 +180,11 @@ function home() {
 // ---------------------------------------------------------------- accueil simple
 // Une seule chose à faire à la fois : la prochaine étape, en grand. Le reste vient après.
 const KIND = { lecon: ['Leçon', 'book'], parcours: ['Sur la piste', 'route'] };
+const ACTS = [ // [photo, titre, phrase, première étape, fin] : une photo par partie du programme
+  ['dune', 'Prendre la piste', 'Le boîtier, ses deux compteurs, puis tes premiers kilomètres.', 0, 3],
+  ['oasis', 'Garder le cap', 'Régler l’appareil, et retrouver ta route après une erreur.', 3, 7],
+  ['bivouac', 'Tenir jusqu’au bout', 'Rouler à la bonne moyenne, puis une étape entière.', 7, 9],
+];
 let greeted = ''; // l'accueil n'est lu qu'une fois tant que rien n'a changé
 function simpleHome() {
   const s = store.setup();
@@ -206,23 +211,15 @@ function simpleHome() {
 
     ${due.length ? `<a class="sh-rev" href="#/seance"><span class="sh-rev-ic">${icon('replay')}</span><span><b>Révision rapide</b><small>${due.length} geste${due.length > 1 ? 's' : ''} à revoir pour ne pas les oublier, 5 min</small></span>${icon('arrow')}</a>` : ''}
 
-    ${dunes('top')}
-    <div class="piste">
-      <div class="piste-in">
-        <h2 class="sh-t">Ta piste jusqu’à l’arrivée</h2>
-        <p class="piste-n">${P.n ? `${P.n} étape${P.n > 1 ? 's' : ''} faite${P.n > 1 ? 's' : ''} sur ${total}` : `${total} étapes, à ton rythme`}</p>
-        <ol class="piste-l">${P.items.map((it, i) => {
-          const st = it.done ? 'done' : it === next ? 'now' : 'later';
-          return `<li class="${st}">${track(i, total)}
-            <a href="${it.href}"${it === next ? ' aria-current="step"' : ''}>
-              <span class="pl-n" aria-hidden="true">${it.done ? icon('check') : i + 1}</span>${it === next ? '<img class="r12" src="img/auto-canyon.webp" alt="" width="730" height="364">' : ''}
-              <span class="pl-t"><b>${esc(it.title)}</b><small>${KIND[it.k][0]}, ${esc(it.dur)}${it.done ? ', fait' : ''}</small></span></a></li>`;
-        }).join('')}</ol>
-        ${gate()}
-      </div>
-    </div>
-    <div class="camp">${dunes('bot')}<img src="img/bivouac.webp" width="1600" height="627" alt="La Renault 12 au bivouac, à la tombée de la nuit" loading="lazy" decoding="async"><h2 class="sh-t">Au bivouac</h2></div>
+    ${ACTS.map(([img, title, lead, a, b]) => { const its = P.items.slice(a, b), n = its.filter(x => x.done).length; return `<section class="acte acte-${img}">
+      <img src="img/${img}.webp" alt="" loading="lazy" decoding="async">
+      <div class="acte-in">
+        <h2>${title}</h2>
+        <p>${n === its.length ? 'Fait. Tu peux y revenir quand tu veux.' : lead}</p>
+        <ol start="${a + 1}">${its.map((it, k) => `<li class="${it.done ? 'done' : it === next ? 'now' : 'later'}"><a href="${it.href}"${it === next ? ' aria-current="step"' : ''}><span class="ac-n" aria-hidden="true">${it.done ? icon('check') : a + k + 1}</span><span class="ac-t"><b>${esc(it.title)}</b><small>${KIND[it.k][0]}, ${esc(it.dur)}${it.done ? ', fait' : ''}</small></span>${icon('arrow')}</a></li>`).join('')}</ol>
+      </div></section>`; }).join('')}
 
+    <h2 class="sh-t sh-more">Au garage</h2>
     <div class="sh-in">
       <div class="sh-tools">
         <a class="sh-tool" href="#/fiches">${icon('sheet')}<span><b>Fiches à imprimer</b><small>Le mémo à garder dans la voiture</small></span></a>
@@ -230,15 +227,13 @@ function simpleHome() {
         <a class="sh-tool" href="#/appareil">${icon('device')}<span><b>Mon Terratrip</b><small>Réglages et noms de l’équipage</small></span></a>
         <a class="sh-tool" href="#/historique">${icon('history')}<span><b>Mes résultats</b><small>Les exercices déjà faits</small></span></a>
         <a class="sh-tool" href="#/niveau">${icon('sparkle')}<span><b>Mon niveau</b><small>Les points gagnés en s’entraînant</small></span></a>
-        <a class="sh-tool" href="#/lecons">${icon('book')}<span><b>Toutes les leçons</b><small>Pour revoir un point précis</small></span></a>
+        <a class="sh-tool" href="#/aide">${icon('help')}<span><b>Voix et affichage</b><small>La voix, la taille du texte, les menus</small></span></a>
       </div>
-      ${displayPanel()}
       ${deferredInstall ? `<div class="row" style="margin-top:1rem"><button class="btn primary" id="install">${icon('download')} Installer l’application</button></div>` : ''}
       <p class="note">Outil d’entraînement, à utiliser à l’arrêt, jamais en roulant.</p>
     </div>
   </section>`;
   if (talk !== greeted) { greeted = talk; say(talk); } else say(talk, { quiet: true });
-  bindDisplayPanel(root, home);
   playFilm(root);
   const ib = root.querySelector('#install'); if (ib) ib.onclick = async () => { deferredInstall.prompt(); deferredInstall = null; ib.remove(); };
 }
@@ -293,13 +288,12 @@ const LVL = { 'Débutant': 1, 'Intermédiaire': 2, 'Avancé': 3 };
 function scenarios() {
   const h = store.history();
   root.innerHTML = `<section class="page">${photoHead('oasis', 'Parcours', 'Prends la piste avec le roadbook et le Terratrip. Rejoue chaque parcours autant que tu veux.')}
-  <div class="grid">${SCENARIOS.map(s => {
+  <div class="affs">${SCENARIOS.map((s, i) => {
     const runs = h.filter(r => r.scnId === s.id && !r.replayFrom && r.verdict !== 'Exercice non terminé');
     const best = runs.sort((a, b) => a.total - b.total)[0];
     const lv = LVL[s.level] || 1;
-    return `<a class="card scn" href="#/briefing/${s.id}"><div class="scn-map">${miniMap(s)}<span class="scn-num">${s.num}</span>${best ? `<span class="badge green scn-best">${icon('check')} ${best.total} pts</span>` : ''}</div>
-      <div class="scn-body"><div class="scn-meta"><span class="badge ghost">${esc(s.level)} <span class="lvl">${[1, 2, 3].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span></span><span class="small">${icon('clock')} ${esc(s.duration)}</span></div>
-      <h2>${esc(s.title)}</h2><p>${esc(s.summary)}</p><span class="scn-go">${best ? 'Rejouer' : 'Préparer le départ'} ${icon('arrow')}</span></div></a>`;
+    return `<a class="aff" href="#/briefing/${s.id}"><img src="img/${['dune', 'canyon', 'oasis', 'bivouac'][i % 4]}.webp" alt="" loading="lazy" decoding="async"><div class="scn-map">${miniMap(s)}</div>
+      <div class="aff-t"><span class="aff-m">${esc(s.level)}, ${esc(s.duration)}${best ? `<span class="aff-b">${icon('check')} ${best.total} pts</span>` : ''}</span><h2>${esc(s.title)}</h2><p>${esc(s.summary)}</p><span class="aff-go">${best ? 'Rejouer' : 'Préparer le départ'} ${icon('arrow')}</span></div></a>`;
   }).join('')}</div></section>`;
 }
 

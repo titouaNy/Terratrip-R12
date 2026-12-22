@@ -644,3 +644,82 @@ html:not(.in-sim) .steps li button { height: 100%; font-size: 0; color: transpar
 @media (max-width: 900px) { .lesson-text .eyebrow { display: none; } html:not(.in-sim) .steps { margin: 0 0 .2rem; } }
 @media (max-width: 900px) and (max-height: 740px) { html #ldev { --tw: 270px; } html:not(.in-sim) .step h2 { font-size: 2.1rem; margin-bottom: .4rem; } }
 .xp-lessons a > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- accueil : le programme en trois plans, une photo chacun ---------- */
+.acte { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: min(92vh, 820px); background: var(--noir); }
+.acte > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 78% 50%; }
+.acte::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--noir), transparent 24%, transparent 76%, var(--noir)), linear-gradient(90deg, rgb(8 7 11 / .82) 22%, rgb(8 7 11 / .3) 58%, transparent 78%); }
+.acte-oasis::after { background: linear-gradient(var(--noir), transparent 24%, transparent 76%, var(--noir)), linear-gradient(90deg, rgb(8 7 11 / .93) 26%, rgb(8 7 11 / .5) 60%, rgb(8 7 11 / .12) 90%); }
+.acte-in { width: min(1180px, 100%); box-sizing: border-box; margin: 0 auto; padding: 5rem 1.2rem; }
+html:not(.in-sim) .acte h2 { font: 400 clamp(3.4rem, 7.4vw, 6.6rem)/.95 var(--titre); letter-spacing: 0; margin: 0; color: #fff; }
+.acte-in > p { margin: .7rem 0 1.6rem; max-width: 27rem; font-size: 1.2rem; line-height: 1.4; color: var(--ivoire); }
+.acte ol { list-style: none; margin: 0; padding: 0; width: min(500px, 100%); }
+.acte li a { display: grid; grid-template-columns: 3.1rem minmax(0, 1fr) auto; align-items: center; gap: .9rem; padding: .85rem .8rem .85rem 0; border-bottom: 1px solid rgb(244 236 223 / .2); color: #fff; text-decoration: none; transition: padding .25s; }
+.acte li a:hover { padding-left: .6rem; } .acte li a > .ic { width: 1.4rem; height: 1.4rem; color: var(--sable); }
+.ac-n { font: 400 2.7rem/1 var(--titre); color: var(--sable); text-align: center; } .ac-n .ic { width: 1.7rem; height: 1.7rem; color: #6fd495; }
+.ac-t b { display: block; font: 700 1.2rem/1.2 var(--display); } .ac-t small { font-size: 1rem; color: #d3c6b2; }
+.acte li.now a { grid-template-columns: 3.1rem minmax(0, 1fr) auto; background: var(--jaune); color: var(--encre); border-radius: 14px; border: 0; padding: 1rem .9rem 1rem .4rem; margin: .4rem 0; }
+.acte li.now :is(.ac-n, .ac-t small, a > .ic) { color: var(--encre); }
+html:not(.in-sim) .sh-more { width: min(1180px, 100%); box-sizing: border-box; margin: 2.5rem auto 1rem; padding: 0 1.2rem; font-size: clamp(3rem, 6vw, 4.8rem); }
+.sh > .sh-in { max-width: 1180px; }
+@media (max-width: 760px) {
+  .acte { min-height: 0; align-items: flex-end; } .acte > img { height: 62%; object-position: 76% 50%; } .acte-in { padding: 13rem 1.1rem 2.6rem; }
+  .acte::after, .acte-oasis::after { background: linear-gradient(var(--noir), transparent 16%, rgb(8 7 11 / .25) 26%, var(--noir) 61%); }
+  .acte-bivouac > img { object-position: 74% 50%; } .acte-in > p { margin-bottom: 1rem; }
+}
+
+/* ---------- parcours : quatre affiches ---------- */
+.affs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; }
+.aff { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: 520px; border-radius: 22px; color: #fff; text-decoration: none; background: var(--noir); }
+.aff > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 78% 50%; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); } .aff:hover > img { transform: scale(1.05); }
+.aff::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(8 7 11 / .5), rgb(8 7 11 / .1) 34%, rgb(8 7 11 / .94) 74%); }
+.aff .scn-map { position: absolute; top: 1rem; left: 1rem; right: auto; width: 210px; height: 100px; padding: 0; background: none; overflow: visible; } .aff .scn-map svg { width: 100%; height: 100%; }
+.aff .scn-map .rt0, .aff .scn-map .rt1 { stroke: rgb(244 236 223 / .28); } .aff .scn-map .rtg { stroke: #fff; }
+.aff-t { padding: 1.5rem; } .aff-m { font-size: 1.05rem; color: var(--ivoire); } .aff-b { display: inline-flex; align-items: center; gap: .3rem; margin-left: .8rem; color: #8fe3ac; font-weight: 700; } .aff-b .ic { width: 1.1em; height: 1.1em; }
+html:not(.in-sim) .aff h2 { font: 400 clamp(2.8rem, 4.6vw, 4rem)/.98 var(--titre); letter-spacing: 0; margin: .2rem 0 .6rem; color: #fff; }
+.aff p { margin: 0 0 1rem; font-size: 1.08rem; line-height: 1.45; color: #e4d9c7; } .aff-go { display: inline-flex; align-items: center; gap: .5rem; font: 700 1.15rem var(--display); color: var(--jaune); } .aff-go .ic { width: 1.2em; height: 1.2em; }
+@media (max-width: 760px) { .affs { grid-template-columns: minmax(0, 1fr); } .aff { min-height: 470px; margin: 0 -.2rem; } .aff-t { padding: 1.1rem; } }
+
+/* ---------- leçons : une liste comme un générique de film ---------- */
+.gen { display: grid; grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); gap: 0 3rem; padding: 2.2rem 0 1rem; }
+.gen header { position: sticky; top: 90px; align-self: start; } html:not(.in-sim) .gen h2 { font: 400 clamp(2.8rem, 5vw, 4.2rem)/1 var(--titre); letter-spacing: 0; margin: 0; color: #fff; } .gen header p { margin: .4rem 0 0; font-size: 1.1rem; color: var(--sable); }
+.gen ol { list-style: none; margin: 0; padding: 0; }
+.gen a { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .1rem 1rem; padding: 1.05rem .3rem; color: #fff; text-decoration: none; transition: padding .25s; } .gen a:hover { padding-left: .9rem; }
+.gen b { font: 600 1.45rem/1.2 var(--display); } .gen small { grid-row: 2; font-size: 1.02rem; color: var(--sable); }
+.gen a > .ic { grid-column: 2; grid-row: 1 / span 2; width: 1.6rem; height: 1.6rem; color: var(--sable); } .gen .done a > .ic { color: #6fd495; }
+.gen-p { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgb(244 236 223 / .14); } .gen-p i { display: block; height: 100%; background: var(--or); } .gen .done .gen-p i { background: #4fae74; }
+.gen .now a { background: var(--jaune); color: var(--encre); border-radius: 14px; padding: 1.1rem; } .gen .now :is(small, a > .ic) { color: var(--encre); } .gen .now .gen-p { display: none; } .gen .na { opacity: .6; }
+@media (max-width: 760px) { .gen { grid-template-columns: minmax(0, 1fr); padding-top: 1.4rem; } .gen header { position: static; display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .4rem; } .gen b { font-size: 1.25rem; } }
+
+/* ---------- une étape à lire : une idée à la fois ---------- */
+.step.beats [data-seg]:not(.beat), .step.beats:not(.last) > details, .step.beats > .vx-btn { display: none; }
+.step.beats .howto, .step.beats .keymap, .step.beats ul { margin: 0; padding: 0; list-style: none; border: 0; }
+html:not(.in-sim) .step.beats .beat { display: block; margin: 1rem 0; padding: 0; border: 0; background: none; box-shadow: none; max-width: 34rem; font-size: clamp(1.4rem, 2.3vw, 1.8rem); line-height: 1.42; color: #fff; }
+.step.beats li.beat::before { display: none; }
+.step.beats .beat dt { margin-bottom: .7rem; font: 700 1.05em/1.3 var(--display); color: #fff; } .step.beats .beat dt small { font-size: .75em; } .step.beats .beat dd { color: var(--ivoire); }
+.step.beats .beat dt kbd { font-size: 1.05em; padding: .3em .7em; }
+html:not(.in-sim) .step.beats .beat:is(.retiens, .piege) { padding: 1.2rem 1.3rem; border-radius: 16px; background: #2c2412; } html:not(.in-sim) .step.beats .beat.piege { background: #37150f; }
+.step.beats:not(.last) + * { margin-top: 0; } .beat-f { display: flex; gap: 1.2rem; align-items: baseline; margin: 1.6rem 0 0; font-size: 1.05rem; color: var(--sable); }
+html:not(.in-sim) .steps li.cur:not(.ok) { background: linear-gradient(var(--or), var(--or)) 0 9px / var(--p, 100%) 8px no-repeat, linear-gradient(rgb(237 179 92 / .3), rgb(237 179 92 / .3)) 0 9px / 100% 8px no-repeat; transition: background-size .4s; }
+@media (prefers-reduced-motion: no-preference) { .step.beats .beat { animation: nk-beat .45s cubic-bezier(.2, .8, .2, 1); } @keyframes nk-beat { from { opacity: 0; transform: translateY(14px); } } }
+
+/* ---------- fin de leçon : plan final ---------- */
+.lesson-page[data-t="done"] .lesson-dev, .lesson-page[data-t="done"] #ldev, .lesson-page[data-t="done"] .bench, .lesson-page[data-t="done"] .internal { display: none; }
+.lesson-page[data-t="done"] .lesson-grid { grid-template-columns: minmax(0, 1fr); }
+html:not(.in-sim) .step.done-screen { min-height: 560px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; box-sizing: border-box; padding: 2rem; border-radius: 22px; text-align: left; background: linear-gradient(rgb(8 7 11 / 0) 20%, rgb(8 7 11 / .92) 78%), url(../img/bivouac.webp) 76% 50% / cover; }
+html:not(.in-sim) .step.done-screen h2 { font-size: clamp(3.4rem, 8vw, 6.4rem); } .step.done-screen p { max-width: 38rem; } .step.done-screen .done-badge { display: none; }
+@media (max-width: 760px) { html:not(.in-sim) .step.done-screen { min-height: 70vh; padding: 1.2rem; } }
+
+/* ---------- piste sur téléphone : la route et le Terratrip tiennent sur un seul écran ---------- */
+@media (max-width: 640px) and (orientation: portrait) {
+  .track-wrap { height: max(150px, calc(100dvh - 648px)); min-height: 0; } .dash-panel { padding: 6px 8px 8px; } .dash-panel .dash-cap, .dev-pane .dev-name { display: none; } .dash { margin-bottom: 5px; }
+}
+@media (max-width: 640px) and (orientation: portrait) and (max-height: 760px) {
+  .sim .tt { --tw: 280px; max-width: 290px; } .track-wrap { height: max(140px, calc(100dvh - 508px)); } .dial { width: 58px; height: 58px; } .dash { padding: 2px 10px 3px; } .drive button { min-height: 48px; }
+  .mob-tabs button { min-height: 36px; } .cue { padding: .25rem .6rem .25rem .3rem; } .cue-ic { width: 46px; height: 44px; } .cue-t b { font-size: 1.1rem; } .cue-t small { font-size: .9rem; } .view-tog button { min-height: 34px; }
+}
+html:not(.in-sim) .gen a b { color: #fff; } html:not(.in-sim) .gen .now a b { color: var(--encre); }
+.aff { min-height: 600px; } .aff > img { height: 66%; } .aff::after { background: linear-gradient(rgb(8 7 11 / .45), rgb(8 7 11 / .05) 28%, var(--noir) 65%); }
+@media (max-width: 760px) { .aff { min-height: 560px; } .aff > img { height: 58%; } .aff::after { background: linear-gradient(rgb(8 7 11 / .45), rgb(8 7 11 / .05) 26%, var(--noir) 57%); } }
+.acte-in { width: min(1200px, calc(100% - 2.8rem)); padding-left: 0; padding-right: 0; } html:not(.in-sim) .sh-more { width: min(1200px, calc(100% - 2.8rem)); padding: 0; } .sh > .sh-in { width: min(1200px, calc(100% - 2.8rem)); max-width: none; padding-left: 0; padding-right: 0; }
+@media (max-width: 760px) { html:not(.in-sim) .step.done-screen { background: linear-gradient(transparent 12%, var(--noir) 48%), url(../img/bivouac.webp) 74% 0 / auto 52% no-repeat; } .step.done-screen .row { width: 100%; } .step.done-screen .row .btn { width: 100%; } .panel-tag { display: none; } }
