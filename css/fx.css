@@ -227,8 +227,8 @@ a.nav-card:hover h2 { color: var(--yellow2); }
 @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 .done-screen { overflow: visible; }
 .done-badge { background: radial-gradient(circle at 35% 30%, #ffe066, #f4c20d 55%, #c99800); color: #111; box-shadow: 0 0 0 6px rgba(244, 194, 13, .18), 0 0 40px rgba(244, 194, 13, .55); }
-.confetti { position: absolute; left: 50%; top: 70px; width: 0; height: 0; pointer-events: none; z-index: 5; }
-.confetti i { position: absolute; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: conf 2.2s cubic-bezier(.2, .7, .3, 1) both; animation-delay: var(--d); }
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 95; }
+.confetti i { position: absolute; left: var(--cx); top: var(--cy); width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: conf 2.2s cubic-bezier(.2, .7, .3, 1) both; animation-delay: var(--d); }
 @keyframes conf { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 260px)) rotate(var(--r)); } }
 
 /* ---------- parcours ---------- */
