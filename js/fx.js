@@ -99,13 +99,16 @@ export function confetti(host) {
   const C = ['#f4c20d', '#ffe066', '#d92b22', '#fff', '#5cc27a', '#111'];
   const box = document.createElement('div');
   box.className = 'confetti';
+  // Calque fixe et coupé aux bords : des confettis hors de l'écran élargissaient la page sur téléphone, et « Suivant » disparaissait 2 s.
+  const r = host.getBoundingClientRect();
+  box.style.cssText = `--cx:${Math.round(r.left + r.width / 2)}px;--cy:${Math.round(r.top + 70)}px`;
   for (let i = 0; i < 70; i++) {
     const s = document.createElement('i');
     const a = Math.random() * Math.PI * 2, v = 140 + Math.random() * 260;
     s.style.cssText = `--x:${(Math.cos(a) * v).toFixed(0)}px;--y:${(Math.sin(a) * v * 0.7 - 120).toFixed(0)}px;--r:${(Math.random() * 900 - 450).toFixed(0)}deg;--d:${(Math.random() * 0.25).toFixed(2)}s;background:${C[i % C.length]};${i % 3 ? '' : 'border-radius:50%;'}`;
     box.appendChild(s);
   }
-  host.appendChild(box);
+  document.body.appendChild(box);
   setTimeout(() => box.remove(), 2600);
 }
 

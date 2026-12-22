@@ -24,6 +24,16 @@ export const PAGES = {
   niveau: 'Voici ton niveau. Chaque exercice réussi te fait progresser.',
   aide: 'Ici, tu règles ma voix et la taille du texte. Et si tu as une question, touche le petit soleil.',
 };
+/** Encouragements : courts, variés, jamais deux fois le même de suite. */
+export const COURAGE = {
+  bravo: ['Bien joué, c’est exactement ça.', 'Parfait, tu as le bon geste.', 'Super, ça rentre tout seul.', 'C’est tout bon, continue comme ça.'],
+  erreur: ['Ce n’est pas grave, on apprend en se trompant. Reprends tranquillement.', 'Prends ton temps, je suis là.', 'Respire, et relis la consigne. Tu vas y arriver.'],
+  avant: ['Tu connais déjà les gestes. Prends une case à la fois, je reste avec toi.', 'C’est plus long, et c’est normal d’hésiter. Avance à ton rythme.'],
+  rate: ['Ce n’est pas grave, c’est ici qu’on a le droit de se tromper.', 'Chaque essai te rend plus solide pour le raid.', 'Souffle un peu. La prochaine fois sera plus facile.'],
+  reussi: ['Quel beau travail. Ton pilote peut compter sur toi.', 'Tu prends de l’assurance, et ça se voit.', 'Je suis fière de toi.'],
+};
+const dernier = {};
+export function courage(quoi) { const l = COURAGE[quoi]; let k; do k = Math.floor(Math.random() * l.length); while (k === dernier[quoi]); dernier[quoi] = k; return l[k]; }
 export const PITCH = {
   'prise-en-main': 'Découvrir les touches et les deux écrans du Terratrip.',
   'total-partiel': 'Comprendre les deux compteurs : le total et le partiel.',
@@ -49,7 +59,7 @@ export const gapTalk = (d) => { const r = Math.round(d), a = Math.abs(r), s = r 
 
 /** Textes fixes de l'app, dits par blocs entiers ; ceux de la piste sont relevés en plus en jouant les parcours (outils/phrases.mjs). */
 export function fixedTexts() {
-  const T = [...INTRO, ...Object.values(PAGES), ...faqTexts(), 'Voix activée. Je te guide.', 'Voilà ma voix. Je te guide pendant les leçons et sur la piste.', 'Réussi.', 'Bravo, réussi ! Appuie sur Suivant.', 'Bravo, réussi ! Appuie sur Terminer.', 'À toi maintenant. L’étape repart de zéro.', 'Besoin d’aide ? Appuie sur Une piste, ou sur Montre-moi.', doneTalk(null), ...Object.values(EFFECTS), ...Object.values(NOOP)];
+  const T = [...INTRO, ...Object.values(PAGES), ...Object.values(COURAGE).flat(), 'Appuie sur Suivant.', 'Appuie sur Terminer.', ...faqTexts(), 'Voix activée. Je te guide.', 'Voilà ma voix. Je te guide pendant les leçons et sur la piste.', 'Réussi.', 'Bravo, réussi ! Appuie sur Suivant.', 'Bravo, réussi ! Appuie sur Terminer.', 'À toi maintenant. L’étape repart de zéro.', 'Besoin d’aide ? Appuie sur Une piste, ou sur Montre-moi.', doneTalk(null), ...Object.values(EFFECTS), ...Object.values(NOOP)];
   const items = [...LESSONS, ...SCENARIOS].filter(x => PITCH[x.id]);
   for (const [id] of Object.entries(PITCH)) { const i = Object.keys(PITCH).indexOf(id), x = items.find(y => y.id === id); T.push(homeTalk(1, i, 9, x)); if (!i) T.push(homeTalk(0, i, 9, x)); }
   T.push(homeTalk(9, -1, 9, null));

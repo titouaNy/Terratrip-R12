@@ -3,11 +3,30 @@
 // a : la réponse courte · etapes : ce qu'il faut faire, dans l'ordre · note : le piège à éviter
 // dits : d'autres façons de poser la question · mots : le vocabulaire autour · lecon : [leçon, titre d'étape] · lien : [adresse, texte]
 export const THEMES = [
-  ['piste', 'Sur la piste'], ['touches', 'Les touches'], ['etalonnage', 'L’étalonnage'],
+  ['copilote', 'Ton rôle de copilote'], ['piste', 'Sur la piste'], ['touches', 'Les touches'], ['etalonnage', 'L’étalonnage'],
   ['temps', 'Heure, vitesse, moyenne'], ['panne', 'Ça ne marche pas'], ['raid', 'Le raid et l’app'],
 ];
 
 export const FAQ = [
+  // ---------------------------------------------------------------- le copilote : fiches de l'app et guide de participation 2025 (babelraid.com)
+  { id: 'role', th: 'copilote', top: 1, q: 'C’est quoi, le rôle du copilote ?', dits: ['à quoi sert le copilote', 'je suis copilote', 'conseils de copilote'], mots: 'role copilote navigateur mission travail conseil',
+    a: 'Tu guides la voiture. Tu lis la prochaine case, tu surveilles le partiel, et tu annonces la direction au pilote avant le croisement.', note: 'Une seule chose à la fois : la prochaine case. Le pilote s’occupe de la route.', lecon: ['total-partiel'], voir: ['annoncer', 'entre-deux', 'courage'] },
+  { id: 'annoncer', th: 'copilote', top: 1, q: 'Comment j’annonce une case au pilote ?', dits: ['que dire au pilote', 'qu’est-ce que je dis au pilote', 'parler au pilote', 'comment communiquer avec le pilote'], mots: 'annoncer annonce pilote dire parler communiquer communication equipe phrase',
+    a: 'En une phrase courte, toujours dans le même ordre : la distance, la direction, le repère. Par exemple : dans 200 m, à droite, après le muret.', etapes: ['Annonce assez tôt pour que le pilote ait le temps de ralentir.', 'Attends qu’il réponde « Compris ».', 'Redis la direction juste avant de tourner.'], numeros: false, lien: ['#/briefing/premiers-km', 'S’entraîner en équipage'], voir: ['role', 'doute', 'entre-deux'] },
+  { id: 'entre-deux', th: 'copilote', q: 'Que faire entre deux cases ?', dits: ['pendant l’étape', 'pendant que ça roule'], mots: 'entre deux cases pendant etape rouler occuper surveiller',
+    a: 'Dès qu’une case est passée, prépare la suivante.', etapes: ['Partiel à zéro, avec CLR du bas.', 'Lis la case suivante, et dis-la au pilote.', 'Surveille le partiel, puis lève les yeux pour chercher le repère.', 'De temps en temps, compare le total au roadbook.'], lecon: ['total-partiel'], voir: ['annoncer', 'partiel-zero', 'ecart'] },
+  { id: 'avant-depart', th: 'copilote', top: 1, q: 'Que vérifier avant de partir ?', dits: ['avant le départ', 'préparer l’étape', 'check-list du départ'], mots: 'avant depart partir verifier preparer controle liste checklist etape matin',
+    a: 'Prends cinq minutes au calme, voiture arrêtée.', etapes: ['L’écran est sur DIS, avec P1 affiché, sans F ni signe moins.', 'Le numéro d’étalonnage est le bon : vérifie-le avec CAL.', 'L’heure est réglée sur celle de l’organisation.', 'Le total et le partiel sont à zéro.', 'Tu as lu les premières cases, et le pilote les connaît.'], lien: ['#/fiches', 'Voir la fiche à imprimer'], voir: ['materiel', 'total-zero', 'heure'] },
+  { id: 'materiel', th: 'copilote', q: 'Qu’est-ce que je garde à portée de main ?', dits: ['quoi emporter', 'le matériel du copilote', 'que prendre pour le raid'], mots: 'materiel emporter prendre apporter sac affaires stylo surligneur boussole eau equipement main',
+    a: 'Des stylos, des surligneurs, un bloc-notes, une calculatrice, une montre et une boussole. Garde aussi ton téléphone chargé et de l’eau.', note: 'Le guide de participation de 2025 donne la liste complète, avec un jerrican de 10 litres d’eau. Vérifie celle de ton édition.', lien: ['#/fiches', 'Voir les fiches à imprimer'], voir: ['avant-depart', 'telephone'] },
+  { id: 'doute', th: 'copilote', q: 'J’ai un doute. Je le dis au pilote ?', dits: ['je ne suis pas sûr', 'on n’est pas d’accord', 'on se dispute avec le pilote'], mots: 'doute hesite hesiter sur accord desaccord dispute pilote dire',
+    a: 'Oui, tout de suite, et calmement. Un doute dit tôt, c’est souvent un détour évité. Si vous n’êtes pas d’accord, arrêtez-vous et regardez le roadbook ensemble.', lecon: ['recalage'], voir: ['case-introuvable', 'mauvaise-piste', 'faute'] },
+  { id: 'faute', th: 'copilote', q: 'J’ai fait une erreur, et je m’en veux.', dits: ['j’ai fait une bêtise', 'c’est de ma faute', 'le pilote est fâché'], mots: 'erreur faute betise coupable fache enerve honte veux nul',
+    a: 'Ça arrive aux meilleurs, et ça se rattrape presque toujours. Dis-le simplement au pilote, revenez au dernier repère sûr, et passez à la suite. Une bonne équipe, c’est une équipe qui se parle.', lecon: ['recalage'], voir: ['mauvaise-piste', 'courage', 'doute'] },
+  { id: 'courage', th: 'copilote', top: 1, q: 'J’ai peur de ne pas y arriver.', dits: ['je stresse', 'c’est trop dur', 'je n’y arrive pas', 'je n’y arriverai jamais', 'encourage-moi', 'rassure-moi', 'je suis inquiet'], mots: 'peur stress stresse angoisse inquiet difficile dur arriver courage encourager rassurer confiance abandonner nul',
+    a: 'C’est normal, et ça montre que tu prends ton rôle à cœur. Respire. Tu n’as pas tout le raid à gérer, seulement la prochaine case. Et si tu te trompes, tu sais quoi faire : revenir au dernier repère sûr. Je crois en toi.', lecon: ['prise-en-main'], voir: ['role', 'faute', 'commencer'] },
+  { id: 'mal-au-coeur', th: 'copilote', q: 'J’ai mal au cœur quand je lis en roulant.', dits: ['mal de voiture', 'j’ai la nausée', 'envie de vomir'], mots: 'mal coeur voiture nausee vomir malade lire transports',
+    a: 'Lis la case d’un coup d’œil, puis regarde loin devant. Ouvre un peu la fenêtre, et demande une pause si ça ne passe pas.', note: 'Si tu y es sensible, parles-en à ton pharmacien avant le départ.', lien: ['#/fiches', 'Voir les fiches'], voir: ['entre-deux', 'avant-depart'] },
   // ---------------------------------------------------------------- sur la piste
   { id: 'roadbook', th: 'piste', q: 'Comment se lit une case du roadbook ?', dits: ['c’est quoi un roadbook', 'c’est quoi une tulipe', 'comment lire le roadbook'], mots: 'roadbook case tulipe dessin fleche lire lecture comprendre',
     a: 'Une case te donne trois informations.', etapes: ['À gauche, deux distances. La grande se compte depuis le départ, la petite depuis la case d’avant.', 'Au milieu, le dessin du croisement, qu’on appelle la tulipe. Tu arrives par le point, tu repars par la flèche.', 'À droite, le repère à trouver et les consignes.'], numeros: false, lecon: ['total-partiel'], voir: ['total-partiel', 'partiel-zero'] },
@@ -91,7 +110,7 @@ export const FAQ = [
   { id: 'pression', th: 'raid', q: 'Quelle pression mettre dans les pneus ?', dits: ['combien je gonfle', 'pression des pneus'], mots: 'pression pneu gonfler gonflage bar',
     a: 'Ça, je ne le sais pas : demande à la personne qui prépare ta R12. Mais une fois la pression choisie, garde-la. Si tu la changes, vérifie l’étalonnage, car le Terratrip ne mesurera plus tout à fait pareil.', lien: ['#/appareil', 'Noter ma pression'], voir: ['etalonnage-quand', 'etalonner'] },
   { id: 'telephone', th: 'raid', q: 'J’ai le droit au GPS ou au téléphone pendant le raid ?', mots: 'gps telephone portable autorise droit interdit reglement application waze maps',
-    a: 'Je ne peux pas te le dire : cela dépend du règlement de ton édition. Demande à l’organisation avant de partir. Cette app sert à t’entraîner à l’arrêt.', lien: ['#/fiches', 'Voir les fiches à imprimer'], voir: ['classement', 'sans-internet'] },
+    a: 'Le guide de participation de 2025 demande un téléphone par personne, et il dit que certains GPS sont interdits. Lis le règlement sportif de ton édition, ou demande à l’organisation avant de partir.', note: 'Cette app, elle, sert à t’entraîner à l’arrêt.', lien: ['#/fiches', 'Voir les fiches à imprimer'], voir: ['classement', 'materiel'] },
   { id: 'commencer', th: 'raid', q: 'Je débute. Par quoi je commence ?', dits: ['comment ça marche', 'aide-moi', 'je ne comprends rien'], mots: 'commencer debuter debutant debut apprendre premiere lecon ordre programme aide perdu app comprends rien',
     a: 'Commence par la leçon Prise en main, elle dure quatre minutes. Ensuite, suis les étapes de l’accueil dans l’ordre. Je reste là si tu as une question.', lecon: ['prise-en-main'], voir: ['total-partiel', 'sans-internet'] },
   { id: 'sans-internet', th: 'raid', q: 'Est-ce que l’app marche sans Internet ?', dits: ['comment installer l’application'], mots: 'installer telecharger internet reseau connexion hors ligne wifi 4g desert avion marche fonctionne app application',
@@ -110,12 +129,18 @@ export const answerTalk = (f) => [f.a, ...(f.etapes || []), ...(f.note ? [f.note
 /** Tout ce que Bravette dit dans ce panneau. */
 export const faqTexts = () => [ECOUTE, SANS_REPONSE, PAS_SURE, ...FAQ.flatMap(answerTalk)];
 
-/** Questions proposées d'abord sur une page : celles de la leçon ouverte, sinon les plus courantes. */
-export function suggested(hash = '') {
+const PAGE = {
+  sim: 'partiel-zero mauvaise-piste case-introuvable partiel-oublie annoncer ecart', briefing: 'annoncer role partiel-zero mauvaise-piste courage', debrief: 'faute mauvaise-piste ecart avance-retard partiel-oublie',
+  parcours: 'roadbook commencer partiel-zero mauvaise-piste', lecons: 'commencer total-partiel etalonner', seance: 'courage deux-clr tsd',
+  fiches: 'avant-depart materiel compteur-mort telephone', voiture: 'allumer etalonner probe pression', appareil: 'c1-c2 telecommande pression', historique: 'faute avance-retard', aide: 'texte-voix sans-internet commencer', niveau: 'courage commencer',
+};
+const TOUCHE = { FRZ: 'frz', CAL: 'c1-c2', CALSET: 'etalonner', TSD: 'tsd', DIS: 'revenir-dis', DISSET: 'recaler', TIME: 'chrono', TIMESET: 'heure', PM: 'inverse', PROBE: 'probe', CLR: 'total-zero', ENTER: 'partiel-zero', SWITCH: 'allumer' };
+/** Questions proposées d'abord : celles de l'étape ouverte (touches citées, titre), de sa leçon ou de la page, puis les plus courantes. */
+export function suggested(hash = '', step = '', keys = []) {
   const [, page, id] = String(hash).match(/^#\/([\w-]*)\/?([\w-]*)/) || [];
-  const top = FAQ.filter(f => f.top);
-  const here = page === 'lecon' ? FAQ.filter(f => f.lecon && f.lecon[0] === id) : page === 'sim' || page === 'briefing' ? ['partiel-zero', 'partiel-oublie', 'mauvaise-piste', 'case-introuvable', 'ecart'].map(faq) : [];
-  return { here: here.length > 0, list: [...new Set([...here, ...top])].slice(0, 6) };
+  const les = page === 'lecon' ? FAQ.filter(f => f.lecon && f.lecon[0] === id) : [];
+  const here = [...les.filter(f => step && f.lecon[1] && f.lecon[1].replace('À toi : ', '').toLowerCase() === step.toLowerCase()), ...(les.length ? keys.map(k => faq(TOUCHE[k])).filter(Boolean) : []), ...les, ...(PAGE[page] || '').split(' ').map(faq).filter(Boolean)];
+  return { here: here.length > 0, list: [...new Set([...here.slice(0, 6), ...FAQ.filter(f => f.top)])].slice(0, 6) };
 }
 
 // ---------------------------------------------------------------- recherche
@@ -164,7 +189,7 @@ export function search(text) {
     return { f, sure, score: sure + .6 * same };
   }).filter(r => r.sure > .2).sort((a, b) => b.score - a.score || (b.f.top || 0) - (a.f.top || 0));
 }
-export const SUR = .58;
+export const SUR = .62;
 /** La réponse, si elle est assez sûre ; sinon null et les questions voisines. */
 export function ask(text) {
   const r = search(text);

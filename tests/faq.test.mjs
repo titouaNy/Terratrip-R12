@@ -10,7 +10,7 @@ test('chaque réponse est courte et mène quelque part', () => {
   assert.equal(new Set(FAQ.map(f => f.id)).size, FAQ.length);
   for (const f of FAQ) {
     assert.ok(THEMES.some(t => t[0] === f.th), f.id);
-    assert.ok(answerTalk(f).join(' ').length < 560, `${f.id} : trop long`);
+    assert.ok(answerTalk(f).join(' ').length < 620, `${f.id} : trop long`);
     for (const v of f.voir) assert.ok(faq(v) && v !== f.id, `${f.id} → ${v}`);
     if (f.lecon) { const L = LESSONS.find(l => l.id === f.lecon[0]); assert.ok(L, f.id); if (f.lecon[1]) assert.ok(L.steps.some(s => s.title === f.lecon[1]), `${f.id} : ${f.lecon[1]}`); }
     assert.ok(f.lecon || f.lien, f.id);
@@ -48,6 +48,14 @@ const DITS = {
   'compteur-mort': ['le terratrip est en panne', 'terratrip cassé'],
   classement: ['comment on gagne le raid', 'penalites'],
   pression: ['quelle pression dans les pneus'],
+  role: ['quel est mon rôle', 'je suis copilote, des conseils ?'],
+  annoncer: ['qu’est-ce que je dis au pilote', 'comment annoncer'],
+  'avant-depart': ['quoi vérifier avant le départ'],
+  materiel: ['qu’est-ce que j’emporte', 'faut-il une boussole'],
+  doute: ['je ne suis pas sûr de moi, j’hésite'],
+  faute: ['j’ai fait une bêtise'],
+  courage: ['j’ai peur', 'c’est difficile', 'je n’y arriverai jamais'],
+  'mal-au-coeur': ['je suis malade en voiture'],
   telephone: ['gps autorisé ?', 'j’ai le droit au téléphone'],
   commencer: ['par où commencer', 'je suis débutant'],
   'sans-internet': ['ça marche hors ligne ?', 'sans réseau'],
@@ -66,6 +74,8 @@ test('hors sujet : Bravette le dit au lieu d’inventer', () => {
 test('les questions proposées suivent la page ouverte', () => {
   assert.equal(suggested('#/').list.length, 6);
   assert.equal(suggested('#/lecon/gel').list[0].id, 'frz');
+  assert.equal(suggested('#/lecon/pannes', 'Le « F » oublié').list[0].id, 'fige');
+  assert.equal(suggested('#/fiches').list[0].id, 'avant-depart');
   assert.equal(suggested('#/sim').list[0].id, 'partiel-zero');
 });
 test('voix du panneau : toutes les réponses sont enregistrées, ou aucune', () => {

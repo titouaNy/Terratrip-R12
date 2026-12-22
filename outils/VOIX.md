@@ -21,7 +21,7 @@ Le générateur CPU télécharge les modèles au premier lancement et complète 
 
 ## Préparer la publication
 
-- Garder la banque sous 20 Mo. Les MP3 mono à 32 kHz utilisent 56 kbit/s pour les originaux et 48 kbit/s pour les nouvelles prises. La cible de volume est de −17 LUFS.
+- Garder la banque sous 25 Mo. Les MP3 mono à 32 kHz utilisent 56 kbit/s pour les originaux et 48 kbit/s pour les nouvelles prises. La cible de volume est de −17 LUFS.
 - La commande `python outils/voix.py index` nécessite seulement Python et Node. Elle régénère `js/voix.js` et supprime les MP3 qui ne figurent plus dans la liste des phrases.
 - Incrémenter `VOICE` et `VERSION` dans `sw.js` lors du remplacement des enregistrements, même si les noms restent identiques. Vérifier la mise à jour en ligne puis la lecture hors connexion.
 - Lancer `npm test` avant de fusionner la demande de modification sur `main`. GitHub Pages publie ensuite l’application.
