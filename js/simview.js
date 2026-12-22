@@ -425,6 +425,7 @@ export function startSim(root, scn, opts, onEnd) {
     if (guided && txt !== 'Pause') txt = ''; // en guidé, la consigne le dit déjà
     b.hidden = !txt; b.textContent = txt;
     $('#fuse').hidden = !(run.fuse && run.fuse.broken && run.fuse.fixing == null);
+    root.querySelector('.cd').classList.toggle('panne', !!(run.fuse && run.fuse.broken));
     // conseils
     if (guided) {
       // réécrit seulement si le texte change (sinon le cadre est redessiné en boucle et clignote)

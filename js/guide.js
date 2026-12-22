@@ -51,7 +51,7 @@ export function cue(run) {
   if (car.v * 3.6 > car.e.limit + 3) return { key: `slow${car.edge}`, kind: 'slow', title: `Ralentis : ${car.e.limit} km/h`, sub: 'Vitesse limitée ici', say: `Ralentis. La vitesse est limitée à ${car.e.limit} kilomètres-heure.`, prio: 2 };
   const pp = run.pendingPartial;
   // borne d'étalonnage : le geste demandé est celui de la case (lire le partiel AVANT de le remettre à zéro)
-  if (run.lastCase.kind === 'cal' && car.v < 0.5 && car.target === 0) return { key: 'halt' + run.lastCase.n, kind: 'device', title: `Case ${run.lastCase.n} : à l’arrêt`, sub: `${run.lastCase.text} Ensuite : Accélérer.`, say: `Case ${run.lastCase.n}, arrêt. ${run.lastCase.text} Quand c’est fait, appuie sur Accélérer.`, prio: 2 };
+  if (run.lastCase.kind === 'cal' && car.v < 0.5 && car.target === 0) return { key: 'halt' + run.lastCase.n, kind: 'device', title: `Case ${run.lastCase.n} : à l’arrêt`, sub: 'Fais les gestes écrits dans la case, puis Accélérer', say: `Case ${run.lastCase.n}, arrêt. ${run.lastCase.text} Quand c’est fait, appuie sur Accélérer.`, prio: 2 };
   if (pp && run.lastCase.kind !== 'cal' && dev.on && !run.clears.some(o => o >= pp.odo - 60)) return { key: 'reset' + pp.n, kind: 'reset', title: 'Partiel à zéro', sub: `Case ${pp.n} passée : CLR du bas`, say: `Case ${pp.n} passée. Remets le partiel à zéro : touche CLR du bas.`, prio: 2 };
   const nc = run.nextCase(), prog = run.progress();
   if (!nc || prog == null) return { key: 'roll', kind: 'straight', title: 'Continue', sub: '', say: '', prio: 0 };
