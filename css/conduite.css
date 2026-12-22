@@ -81,7 +81,7 @@
 .rbk.open .rb-list { overflow-y: auto; overscroll-behavior: contain; padding: 4px; margin: -4px; }
 
 /* régularité */
-.cd-live { grid-area: 2 / 1; align-self: start; justify-self: start; width: min(340px, 40%); margin-top: 60px; padding: 14px 16px; border-radius: 18px; background: rgb(12 10 18 / .78); font: 500 16px/1.4 var(--font); }
+.cd-live { grid-area: 2 / 1; align-self: start; justify-self: start; width: min(320px, 32%); margin-top: 60px; padding: 14px 16px; border-radius: 18px; background: rgb(12 10 18 / .78); font: 500 16px/1.4 var(--font); }
 .cd-live h3 { margin: 0 0 8px; font: 700 18px var(--display); color: #fff; text-transform: none; }
 .cd-live h3 small { font: 500 15px var(--font); color: var(--sable); }
 .cd-live p { margin: 8px 0 0; }
@@ -133,7 +133,7 @@
 .cd > .cd-tiroir { position: absolute; z-index: 9; inset: 0 0 0 auto; width: min(430px, 100%); padding: 22px 24px max(24px, env(safe-area-inset-bottom)); background: #15131a; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 24px; transform: translateX(102%); visibility: hidden; transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s; }
 .cd.more-open > .cd-tiroir { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
 .cd-tiroir > * { flex: none; }
-.cd-tiroir #moreX { position: sticky; top: 0; align-self: flex-end; margin-bottom: -76px; background: #2a2532; z-index: 1; }
+.cd-tiroir #moreX { order: -2; position: sticky; top: 0; align-self: flex-end; margin-bottom: -76px; background: #2a2532; z-index: 1; }
 .cd-tiroir h3 { margin: 0 0 12px; font: 700 21px/1.2 var(--display); color: #fff; text-transform: none; min-height: 52px; display: flex; align-items: center; gap: 8px; }
 .cd-tiroir section:not(.annonce) h3 { min-height: 0; }
 .cd-tiroir h3 small { font: 500 16px var(--font); color: var(--sable); }
@@ -143,6 +143,7 @@
 .cd .seg2 button { flex: 1; min-height: 48px; border-radius: 13px; background: none; font-size: 18px; font-weight: 600; }
 .cd .seg2 button.on { background: var(--ivoire); color: var(--encre); }
 .cd-tiroir .btn { min-height: 50px; font-size: 17px; width: 100%; margin: 0 0 8px; justify-content: center; }
+.cd-tiroir .btn:not(.primary, .warn), .cd .dev-extra .btn:not(.warn) { background: #2a2532; color: var(--ivoire); box-shadow: none; border: 0; }
 .cd-tiroir .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .cd-tiroir .row .btn { width: auto; flex: 1; margin: 0; }
 .cd-tiroir .chips { gap: 8px; margin: 0 0 14px; }

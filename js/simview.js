@@ -166,7 +166,7 @@ export function startSim(root, scn, opts, onEnd) {
   let timeOfDay = TIMES.includes(store.prefs().tod) ? store.prefs().tod : 'coucher';
   // la route en photos (WebGL) ; si le téléphone ne peut pas, la route dessinée prend le relais
   const phone = matchMedia('(max-width: 1000px) and (orientation: portrait)'), flatScreen = matchMedia('(max-height: 620px) and (orientation: landscape), (max-width: 1000px) and (orientation: landscape)');
-  const sceneOpts = { guided, time: timeOfDay, framing: () => phone.matches ? { lift: .1, up: 1.1, shift: 0, back: 1.55, top: 330 } : flatScreen.matches ? { lift: .13, up: .5, shift: -.26, back: 1.1, top: 120 } : innerWidth > 1000 ? { lift: .17, up: 0, shift: -.26 } : { lift: .04, up: 1.6, shift: 0 } };
+  const sceneOpts = { guided, time: timeOfDay, framing: () => phone.matches ? { lift: .1, up: 1.1, shift: 0, back: 1.55, top: 330 } : flatScreen.matches ? { lift: .13, up: .5, shift: -.26, back: 1.1, top: 150 } : innerWidth > 1000 ? { lift: .17, up: 0, shift: -.26 } : { lift: .04, up: 1.6, shift: 0 } };
   const drawn = () => { const old = $('#track'), c = document.createElement('canvas'); c.id = 'track'; root.querySelectorAll('.scene-etq').forEach(x => x.remove()); old.replaceWith(c); photo = false; $('#noir').classList.add('out'); return createDrawn(c, run, { guided, time: timeOfDay }); };
   let photo = true, scene = createScene($('#track'), run, Object.assign(sceneOpts, { onFail: () => { if (alive) scene = drawn(); }, onReady: () => $('#noir').classList.add('out') })) || drawn();
   const setView = (v) => {
