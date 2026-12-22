@@ -54,6 +54,7 @@ def words(s):
     s = re.sub(r'^Case (\d+) passée\.', r'La case \1 est passée.', s)  # « Case » en tête d'une phrase très courte est dit « kèze »
     s = re.sub(r'^Case (\d+), arrêt\.', r'À la case \1, arrêt.', s)
     s = re.sub(r'^Parfait\.$', "C'est parfait.", s)
+    s = re.sub(r'\bfils de bougie', 'fil de bougie', s)  # sinon la voix dit « fiss »
     s = re.sub(r'\bcommencer\b', 'commencé', s, flags=re.I)  # sinon la voix peut dire « commensaire »
     s = re.sub(r'\bT0(\d)(\d)\b', lambda m: 'T zéro ' + ('zéro ' + n(m[2]) if m[1] == '0' else n(m[1] + m[2])), s)  # télécommandes T008 et T010
     s = re.sub(r'\bP([12])\b', r'P \1', s)
@@ -135,7 +136,7 @@ for attempt in range(4):
     again = []
     while todo:
         batch, n = [], 0  # phrases de longueur voisine, dites et réécoutées ensemble
-        while todo and len(batch) < 10 and (not batch or n + len(todo[0][1]) < 720):
+        while todo and len(batch) < 10 and (not batch or n + len(todo[0][1]) < 460):
             n += len(todo[0][1]); batch.append(todo.pop(0))
         clips = [trim(a) for a in speak_all([words(t) for _, t in batch], attempt)]
         for (i, text), a, heard in zip(batch, clips, listen_all(batch, clips)):
