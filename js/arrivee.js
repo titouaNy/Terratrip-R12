@@ -2,7 +2,7 @@
 import { REMEDY, stepLink, LESSONS } from './lessons.js';
 import { BAREME, CATS, ecartTxt, fmtS } from './sim.js';
 import { say, listenButton } from './voice.js';
-import { debriefTalk } from './paroles.js';
+import { debriefTalk, courage } from './paroles.js';
 import { icon } from './ui.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -85,7 +85,7 @@ export function renderDebrief(root, rep, scn, actions) {
     </details>
   </section>`;
   const todo = [...new Set(rep.events.filter(e => REMEDY[e.code] && e.pen > 0).map(e => REMEDY[e.code].label))].slice(0, 2);
-  say(debriefTalk(rep.verdict, rep.total === 0, todo));
+  say([debriefTalk(rep.verdict, rep.total === 0, todo), courage(good ? 'reussi' : 'rate')]);
   root.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => actions.replay(Number(b.dataset.replay)));
   const rs = root.querySelector('#repAny'); if (rs) rs.onclick = () => actions.replay(Number(root.querySelector('#repSel').value));
   root.querySelectorAll('[data-again]').forEach(b => { b.onclick = () => actions.again(); });

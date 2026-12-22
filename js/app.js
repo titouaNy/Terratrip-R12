@@ -21,6 +21,7 @@ import { photoHead } from './art.js';
 import { filmHero, playFilm, playTrack } from './cine.js';
 import { CLIPS } from './voix.js';
 import { startCorner } from './soleil.js';
+import { startVoyage } from './vol.js';
 import { renderBravette, metBravette } from './bravette.js';
 import { openQuestions } from './questions.js';
 import { isSimple, applyDisplay, displayPanel, bindDisplayPanel, nextTextSize, textSize, TEXT_SIZES, onDisplay } from './display.js';
@@ -456,7 +457,11 @@ const paintSnd = (m) => { sndBtn.innerHTML = icon(m ? 'mute' : 'sound'); sndBtn.
 paintSnd(isMuted()); onMute(paintSnd); sndBtn.onclick = () => setMuted(!isMuted());
 const net = () => document.body.classList.toggle('offline', !navigator.onLine);
 window.addEventListener('online', net); window.addEventListener('offline', net); net();
-startCorner(openQuestions);
+// Bravette : sa place dans la barre, ses voyages vers ce qu'elle montre, et ses questions quand on la touche
+let voyage = null;
+const askHer = (from) => openQuestions(from, voyage && voyage.leaveNow());
+const place = startCorner(askHer);
+voyage = startVoyage(place.el, place.home, askHer);
 // première ouverture : Bravette se présente
 if (!metBravette() && (location.hash || '#/') === '#/') window.history.replaceState(null, '', '#/bravette');
 route();

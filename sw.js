@@ -20,7 +20,7 @@ const CORE = [
   './js/faq.js', './js/fx.js', './js/guide.js', './js/icons.js', './js/lessons.js', './js/mastery.js', './js/paroles.js',
   './js/piste.js', './js/profiles.js', './js/questions.js', './js/scenarios.js', './js/scene.js', './js/sheets.js', './js/sim.js',
   './js/simview.js', './js/soleil.js', './js/sound.js', './js/storage.js', './js/trackview.js', './js/tulip.js',
-  './js/ui.js', './js/voice.js', './js/voix.js', './js/world.js', './js/xp.js', './img/arrivee.webp',
+  './js/ui.js', './js/voice.js', './js/voix.js', './js/vol.js', './js/world.js', './js/xp.js', './img/arrivee.webp',
   './img/auto-bivouac.webp', './img/auto-canyon.webp', './img/auto-piste.webp', './img/banniere.webp', './img/bivouac.webp', './img/canyon.webp',
   './img/capot.webp', './img/copilote.webp', './img/dune.webp', './img/horizon.webp', './img/matin.webp', './img/oasis.webp',
   './img/piste.webp', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg', './icons/maskable-512.png',

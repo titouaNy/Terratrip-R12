@@ -68,7 +68,7 @@ if NAME.endswith('.wav'):
     import torch
     from qwen_tts import Qwen3TTSModel
     torch.set_num_threads(max(1, 4 // total))
-    tts = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-Base', device_map='cpu', dtype=torch.bfloat16)
+    tts = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-Base', device_map='cpu', dtype=torch.float32)
     model = tts.create_voice_clone_prompt(ref_audio=NAME, ref_text=pathlib.Path(NAME).with_suffix('.txt').read_text(encoding='utf-8').strip())
     SR = 24000
 

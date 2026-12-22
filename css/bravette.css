@@ -94,3 +94,24 @@ html.bvq-open { overflow: hidden; }
 .bvq-go .btn.ghost { min-height: 50px; background: #15131a; color: var(--or); box-shadow: inset 0 0 0 2px var(--or); border: 0; }
 @media (max-height: 520px) { .bvq-sun { width: 62px; height: 62px; } .bvq h2 { font-size: 1.7rem; } .bvq-f { padding-bottom: .4rem; } .bvq { width: min(100vw, 600px); } }
 @media (prefers-reduced-motion: reduce) { .bvq[open] { animation: none; } .soleil-o { transition: none; } }
+
+/* Bravette en vol (js/vol.js) : rien ici ne reçoit les touches, sauf son disque quand elle est posée */
+.vol { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.vol-b { position: absolute; inset: 0; }
+.vol-s { position: absolute; left: 0; top: 0; width: 132px; height: 132px; will-change: transform; }
+.vol-s > canvas { display: block; width: 100%; height: 100%; }
+.vol-h { position: absolute; z-index: 1; inset: 17%; border-radius: 50%; }
+.vol-s.pose .vol-h { pointer-events: auto; cursor: pointer; }
+/* la lumière chaude qu'elle jette sur ce qu'elle montre */
+.vol-l { position: fixed; z-index: 39; left: 0; top: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(closest-side, rgb(255 176 84 / .62), rgb(240 118 34 / .26) 52%, transparent); transition: opacity .7s ease-out; }
+.vol-l.on { opacity: 1; transition-duration: .3s; } .vol-l.on.large { opacity: .42; }
+/* sa place dans la barre, pendant qu'elle est partie : une lueur l'attend */
+.soleil-o { position: relative; }
+.soleil-o canvas { transition: opacity .15s; }
+.soleil-o::after { content: ""; position: absolute; inset: 24%; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgb(255 150 50 / .5), rgb(230 80 20 / .16) 60%, transparent); box-shadow: inset 0 0 0 1.5px rgb(237 179 92 / .5); transition: opacity .3s; }
+.partie .soleil-o canvas { opacity: 0; } .partie .soleil-o::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .soleil-o canvas { animation: bv-souffle 4.6s ease-in-out infinite; }
+  @keyframes bv-souffle { 50% { transform: translateY(-1.5px) scale(1.045); } }
+}
+@media print { .vol, .vol-l { display: none; } }
