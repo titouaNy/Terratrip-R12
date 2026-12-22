@@ -54,6 +54,7 @@ def words(s):
     s = re.sub(r'^Case (\d+) passée\.', r'La case \1 est passée.', s)  # « Case » en tête d'une phrase très courte est dit « kèze »
     s = re.sub(r'^Case (\d+), arrêt\.', r'À la case \1, arrêt.', s)
     s = re.sub(r'^Parfait\.$', "C'est parfait.", s)
+    s = re.sub(r'\bfils de bougie', 'fil de bougie', s)  # sinon la voix dit « fiss »
     s = re.sub(r'\bcommencer\b', 'commencé', s, flags=re.I)  # sinon la voix peut dire « commensaire »
     s = re.sub(r'\bT0(\d)(\d)\b', lambda m: 'T zéro ' + ('zéro ' + n(m[2]) if m[1] == '0' else n(m[1] + m[2])), s)  # télécommandes T008 et T010
     s = re.sub(r'\bP([12])\b', r'P \1', s)
