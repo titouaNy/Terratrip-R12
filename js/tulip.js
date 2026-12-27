@@ -37,3 +37,20 @@ export function tulipSVG(geo, c, opts = {}) {
   s += '</svg>';
   return s;
 }
+
+const km = (v) => v.toFixed(2).replace('.', ',');
+
+/** Une case de roadbook d'exemple, pour les leçons. c : voir CASES (js/lessons.js) ; legend : dit ce que montre chaque colonne. */
+export function caseHTML(c, legend = false) {
+  const geo = { entry: true, branches: [...c.others.map((rel) => ({ rel })), { rel: c.out, out: true }] };
+  return `<p class="rb-ex-t">Au roadbook</p><div class="rb-ex-c" role="group" aria-label="Case ${c.n} du roadbook : ${km(c.total)} km depuis le départ, ${km(c.partial)} km depuis la case précédente">
+    <div class="d"><b class="rb-total">${km(c.total)}</b><span class="rb-partiel">${km(c.partial)}</span><i>${c.n}</i></div>
+    <div class="t">${tulipSVG(geo, c)}</div>
+    <div class="n"><b>${c.name}</b><p>${c.text}</p></div>
+  </div>${legend ? '<div class="rb-ex-l"><span>Les deux distances</span><span>Le croisement : du point vers la flèche</span><span>Le repère et la consigne</span></div>' : ''}`;
+}
+
+/** Plusieurs cases côte à côte avec ce qu'affichait le Terratrip. rows : [case, distance au roadbook, distance affichée]. */
+export function compareHTML(rows) {
+  return `<table class="rb-ex-tab"><thead><tr><th>Case</th><th>Roadbook</th><th>Terratrip</th></tr></thead><tbody>${rows.map(([n, a, b]) => `<tr><td><i>${n}</i></td><td>${km(a)}</td><td>${km(b)}</td></tr>`).join('')}</tbody></table>`;
+}

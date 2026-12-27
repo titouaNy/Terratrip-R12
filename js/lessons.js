@@ -1,5 +1,6 @@
 // Mini-leçons interactives : quand l'utiliser → démonstration → à toi → résultat attendu → effet d'un mauvais appui.
 import { icon } from './ui.js';
+import { caseHTML, compareHTML } from './tulip.js';
 import { photoHead } from './art.js';
 import { confetti } from './fx.js';
 import { record } from './mastery.js';
@@ -56,6 +57,15 @@ const more = (h) => `<details class="more"><summary>Pour aller plus loin</summar
 export const powerCycled = (ev) => { let off = null; for (const e of ev) { if (e.type === 'power_off') off = e; else if (e.type === 'power_on' && off && e.simT - off.simT >= 5) return true; } return false; };
 const ensureC2 = (d, v) => { if (Math.abs(d.cal[1] - v) > 3) d.cal[1] = v; d.calSel = 1; };
 
+// Cases de roadbook montrées pendant les leçons (rb d'une étape). Elles ne sont pas lues par la voix.
+// Les distances sont celles de la consigne ; un test vérifie que les deux ne se contredisent pas.
+export const CASES = {
+  7: { n: 7, total: 5.40, partial: 0.65, out: 45, others: [-40], lm: [{ type: 'puits', side: 'G' }], name: 'Puits', text: 'Fourche : DROITE.' },
+  9: { n: 9, total: 3.52, partial: 0.80, out: -90, others: [0, 90], lm: [{ type: 'borne', side: 'D' }], name: 'Borne', text: 'Carrefour : GAUCHE.' },
+  12: { n: 12, total: 7.85, partial: 0.42, out: -45, others: [40], lm: [{ type: 'cairn', side: 'D' }], name: 'Cairn', text: 'Fourche : GAUCHE.' },
+  14: { n: 14, total: 12.40, partial: 0.30, out: 0, others: [90], lm: [{ type: 'arbre', side: 'G' }], name: 'Arbre', text: 'Piste à droite : TOUT DROIT.' },
+};
+
 export const LESSONS = [
   {
     id: 'prise-en-main', cat: 'Appareil', title: 'Prise en main', dur: '4 min',
@@ -78,16 +88,16 @@ export const LESSONS = [
   {
     id: 'total-partiel', cat: 'Roadbook', title: 'Total et partiel', dur: '5 min', always: true,
     steps: [
-      { t: 'info', title: 'Deux distances par case', html: `${lead('Chaque case du roadbook donne deux distances. Chacune se lit sur son afficheur.')}${keys([
+      { t: 'info', title: 'Deux distances par case', rb: { c: 7, legend: true, hl: ['debut', 'total', 'partiel', ''] }, setup: (d) => { d.total = 5.40; d.inter = 0.65; }, html: `${lead('Chaque case du roadbook donne deux distances. Chacune se lit sur son afficheur.')}${keys([
         ['<b>Gros chiffre</b><small>distance totale</small>', 'Depuis le départ. Compare-la au <b>TOTAL</b>, en haut.'],
         ['<b>Petit chiffre</b><small>distance partielle</small>', 'Depuis la case précédente. Compare-la au <b>PARTIEL</b>, en bas.']])}${retiens(`Partiel à zéro à <b>chaque case</b> : ${N('ENTER')}. Total à zéro <b>au départ seulement</b> : ${N('CLR')} maintenu 3 s.`)}` },
-      { t: 'demo', title: 'Démonstration', html: '<p>On roule 0,65 km, puis on remet le partiel à zéro. Observe : le total ne bouge pas.</p>', setup: (d) => { d.total = 4.75; d.inter = 0; }, seq: [{ roll: 0.65, say: 'On roule 0,65 km : TOTAL 5,40, PARTIEL 0,65.' }, { k: 'ENTER', say: 'CLR du bas : PARTIEL 0,00. Le TOTAL reste à 5,40.' }] },
-      { t: 'task', title: 'À toi : la case 7', html: `<p>La case 7 est à <b>5,40 km</b> du départ et à <b>0,65 km</b> de la case précédente. Roule avec le banc jusqu’à ce que le PARTIEL affiche 0,65, arrête-toi, puis prépare la case suivante.</p>`, setup: (d, b) => { d.total = 4.75; d.inter = 0; b.stopAt = 0.65; }, check: (c) => has(c.ev, 'clear_inter', e => e.before > 0.6 && e.before < 0.7) && near(c.dev.total, 5.40, 0.02) && near(c.dev.inter, 0, 0.005), expect: 'TOTAL 5,40 · PARTIEL 0,00', hint: `Le banc s’arrête à 0,65 tout seul. Ensuite, ${N('ENTER')}.` },
-      { t: 'quiz', title: 'À l’approche', q: 'La case 7 est à 5,40 km du départ et à 0,65 km de la case précédente. Quel compteur regardes-tu à l’approche ?', choices: [
+      { t: 'demo', title: 'Démonstration', rb: { c: 7 }, html: '<p>On roule 0,65 km, puis on remet le partiel à zéro. Observe : le total ne bouge pas.</p>', setup: (d) => { d.total = 4.75; d.inter = 0; }, seq: [{ roll: 0.65, say: 'On roule 0,65 km : TOTAL 5,40, PARTIEL 0,65.' }, { k: 'ENTER', say: 'CLR du bas : PARTIEL 0,00. Le TOTAL reste à 5,40.' }] },
+      { t: 'task', title: 'À toi : la case 7', rb: { c: 7 }, html: `<p>La case 7 est à <b>5,40 km</b> du départ et à <b>0,65 km</b> de la case précédente. Roule avec le banc jusqu’à ce que le PARTIEL affiche 0,65, arrête-toi, puis prépare la case suivante.</p>`, setup: (d, b) => { d.total = 4.75; d.inter = 0; b.stopAt = 0.65; }, check: (c) => has(c.ev, 'clear_inter', e => e.before > 0.6 && e.before < 0.7) && near(c.dev.total, 5.40, 0.02) && near(c.dev.inter, 0, 0.005), expect: 'TOTAL 5,40 · PARTIEL 0,00', hint: `Le banc s’arrête à 0,65 tout seul. Ensuite, ${N('ENTER')}.` },
+      { t: 'quiz', title: 'À l’approche', rb: { c: 7 }, setup: (d) => { d.total = 5.25; d.inter = 0.50; }, q: 'La case 7 est à 5,40 km du départ et à 0,65 km de la case précédente. Quel compteur regardes-tu à l’approche ?', choices: [
         { t: 'Le PARTIEL, qui doit approcher 0,65', ok: true, why: 'Il repart de zéro à chaque case. Une petite erreur à une case précédente ne s’accumule donc pas, et le chiffre est petit et facile à suivre. Le total sert à vérifier.' },
         { t: 'Le TOTAL seulement', why: 'Le total sert de contrôle. Une erreur faite plus tôt (détour, dérive) s’y accumule.' },
         { t: 'Le compteur de la R12', why: 'Il n’est précis qu’à 100 m près. C’est un outil de secours.' }] },
-      { t: 'quiz', title: 'Au bon embranchement', q: 'Tu es au bon embranchement de la case 7. Que fais-tu pour préparer la case suivante ?', choices: [
+      { t: 'quiz', title: 'Au bon embranchement', rb: { c: 7 }, setup: (d) => { d.total = 5.40; d.inter = 0.65; }, q: 'Tu es au bon embranchement de la case 7. Que fais-tu pour préparer la case suivante ?', choices: [
         { t: 'Partiel à zéro (CLR du bas), je vérifie que le total ≈ 5,40, puis je lis la case 8', ok: true, why: 'Le partiel compte alors la distance vers la case 8. Le total confirme que tu es bien recalé.' },
         { t: 'Je maintiens le CLR du haut 3 s', why: 'Tu effaces le TOTAL : toutes les distances suivantes du roadbook ne correspondent plus.' },
         { t: 'Rien, je soustrais de tête', why: 'Possible mais source d’erreur, surtout en piste cassante.' }] },
@@ -142,8 +152,8 @@ export const LESSONS = [
   {
     id: 'correction', cat: 'Appareil', title: 'Recaler le total : DIS SET', dur: '5 min',
     steps: [
-      { t: 'info', title: 'Recaler sur un repère sûr', html: `${lead('DIS SET règle le TOTAL sur la distance d’une case dont tu es <b>sûr</b> : après un détour, une panne, un effacement ou un étalonnage.')}${howto([`${N('DISSET')} : le total affiche 0,00.`, 'Tape jusqu’à 5 chiffres : 3,52 km = <b>0 0 3 5 2</b>.', `${N('ENTER')} pour valider.`])}${retiens(`Faute de frappe ? ${N('CLR')}, et la saisie repart de 0,00.`)}${more('<p>Le 303 PLUS n’a pas de touche de correction fine (± 10 m) : on recale toujours sur un repère.</p>')}` },
-      { t: 'task', title: 'À toi : recale sur la case 9', html: `<p>Tu es arrêté à la case 9, confirmée à <b>3,52 km</b>. Ton total affiche 3,47. Recale-le.</p>`, setup: (d) => { d.total = 3.47; d.inter = 0; }, check: (c) => near(c.dev.total, 3.52, 0.0005) && has(c.ev, 'disset'), expect: 'TOTAL 3,52', hint: `${N('DISSET')}, puis 0 0 3 5 2, puis ${N('ENTER')}.` },
+      { t: 'info', title: 'Recaler sur un repère sûr', rb: { c: 9 }, setup: (d) => { d.total = 3.47; d.inter = 0.80; }, html: `${lead('DIS SET règle le TOTAL sur la distance d’une case dont tu es <b>sûr</b> : après un détour, une panne, un effacement ou un étalonnage.')}${howto([`${N('DISSET')} : le total affiche 0,00.`, 'Tape jusqu’à 5 chiffres : 3,52 km = <b>0 0 3 5 2</b>.', `${N('ENTER')} pour valider.`])}${retiens(`Faute de frappe ? ${N('CLR')}, et la saisie repart de 0,00.`)}${more('<p>Le 303 PLUS n’a pas de touche de correction fine (± 10 m) : on recale toujours sur un repère.</p>')}` },
+      { t: 'task', title: 'À toi : recale sur la case 9', rb: { c: 9 }, html: `<p>Tu es arrêté à la case 9, confirmée à <b>3,52 km</b>. Ton total affiche 3,47. Recale-le.</p>`, setup: (d) => { d.total = 3.47; d.inter = 0; }, check: (c) => near(c.dev.total, 3.52, 0.0005) && has(c.ev, 'disset'), expect: 'TOTAL 3,52', hint: `${N('DISSET')}, puis 0 0 3 5 2, puis ${N('ENTER')}.` },
       { t: 'quiz', title: 'Erreur de frappe', q: 'Pendant DIS SET, tu tapes un mauvais chiffre.', choices: [
         { t: 'CLR du haut : la saisie repart de 0,00, je retape', ok: true, why: 'C’est la correction prévue par le mode d’emploi.' },
         { t: 'CLR du bas, puis je recommence', why: 'Le CLR du bas valide : le mauvais total serait enregistré.' },
@@ -206,7 +216,7 @@ export const LESSONS = [
       { t: 'task', title: 'À toi : le « F » oublié', html: `<p>Tu roules depuis un moment et les distances ne bougent plus. Trouve pourquoi et répare.</p>`, setup: (d, b) => { d.total = 3.20; d.inter = 0.18; d.freeze(); b.rolling = true; b.stopAt = null; }, check: (c) => !c.dev.frz && has(c.ev, 'frz_off') && c.bench.rolling, expect: 'Plus de « F » : les distances avancent de nouveau.', hint: `Un « F » à gauche du total : l’affichage est gelé. ${N('FRZ')} pour le relancer.` },
       { t: 'task', title: 'À toi : des chiffres affolés', html: `<p>Voiture arrêtée, le partiel avance tout seul : ce sont des <b>parasites</b> (rubrique « Notes » du mode d’emploi). Coupe l’appareil <b>5 à 10 s</b> à l’interrupteur, puis rallume-le.</p>`, setup: (d, b) => { b.ghost = true; }, check: (c) => c.dev.on && powerCycled(c.ev), expect: 'Appareil rallumé après au moins 5 s coupé : le partiel ne bouge plus à l’arrêt.', hint: 'Interrupteur sur arrêt (touche I), compte jusqu’à 6, puis remets sur marche.' },
       { t: 'task', title: 'À toi : l’essai d’affichage', html: `<p>L’écran s’éclaire mais tu doutes de ce qu’il affiche. Lance l’<b>essai d’affichage</b> : tous les segments doivent s’allumer.</p><p class="small">Sur ta R12 : si l’éclairage marche mais que l’essai n’allume rien, vérifie l’interrupteur de l’électronique et l’alimentation (voir « Sur la R12 »).</p>`, setup: (d) => { d.mode = 'TIME'; }, check: (c) => has(c.ev, 'test_on'), expect: 'Tous les segments allumés (n’importe quelle touche pour sortir).', hint: `${N('DIS')}, puis ${N('PM')} maintenu 3 s.` },
-      { t: 'task', title: 'À toi : tout est à zéro', html: `<p>Ton copilote a gardé le doigt sur PROBE : <b>tout est à zéro</b>. Tu es arrêté à la <b>case 14, confirmée à 12,40 km</b>, et ta montre indique <b>10:52</b>. Recale le total et l’heure.</p>`, setup: (d) => { d.total = 12.1; d.inter = 0.3; d.resetAll(); }, check: (c) => near(c.dev.total, 12.40, 0.0005) && has(c.ev, 'disset') && has(c.ev, 'time_set', e => e.tod === 10 * 3600 + 52 * 60) && !c.dev.entry, expect: 'TOTAL 12,40 · heure 10:52.', hint: `${N('DISSET')} 0 1 2 4 0 ${N('ENTER')}, puis ${N('TIMESET')} 1 0 5 2 ${N('ENTER')}.` },
+      { t: 'task', title: 'À toi : tout est à zéro', rb: { c: 14 }, html: `<p>Ton copilote a gardé le doigt sur PROBE : <b>tout est à zéro</b>. Tu es arrêté à la <b>case 14, confirmée à 12,40 km</b>, et ta montre indique <b>10:52</b>. Recale le total et l’heure.</p>`, setup: (d) => { d.total = 12.1; d.inter = 0.3; d.resetAll(); }, check: (c) => near(c.dev.total, 12.40, 0.0005) && has(c.ev, 'disset') && has(c.ev, 'time_set', e => e.tod === 10 * 3600 + 52 * 60) && !c.dev.entry, expect: 'TOTAL 12,40 · heure 10:52.', hint: `${N('DISSET')} 0 1 2 4 0 ${N('ENTER')}, puis ${N('TIMESET')} 1 0 5 2 ${N('ENTER')}.` },
       { t: 'quiz', title: 'Le premier réflexe', q: 'En course, le Terratrip affiche des chiffres incohérents. Ton premier réflexe ?', choices: [
         { t: 'Noter le total affiché et la case en cours, puis diagnostiquer (F ? sonde ? parasites ?)', ok: true, why: 'Tu gardes une référence pour recaler ensuite, quoi qu’il arrive.' },
         { t: 'Tout remettre à zéro (PROBE maintenu 3 s)', why: 'Tu perds le total et l’heure : c’est la pire option.' },
@@ -230,12 +240,12 @@ export const LESSONS = [
   {
     id: 'recalage', cat: 'Roadbook', title: 'Retrouver ses repères après une erreur', dur: '7 min', always: true,
     steps: [
-      { t: 'info', title: 'Écart ponctuel ou dérive ?', html: `${lead('À chaque case, compare ton TOTAL à la distance du roadbook.')}${keys([
+      { t: 'info', title: 'Écart ponctuel ou dérive ?', rb: { c: 12 }, setup: (d) => { d.total = 7.95; d.inter = 0.42; }, html: `${lead('À chaque case, compare ton TOTAL à la distance du roadbook.')}${keys([
         ['Écart ponctuel', 'Il apparaît d’un coup (détour, mauvaise piste, remise à zéro, panne) puis reste stable. <b>Recale</b> avec DIS SET sur un repère confirmé.'],
         ['Dérive', 'L’écart grandit avec les kilomètres (pneus, pression, étalonnage). <b>Refais l’étalonnage</b>, puis recale.']])}<p class="sub">Après une erreur :</p>${howto(['Arrête-toi.', 'Reviens au <b>dernier repère confirmé</b>.', 'Règle le total sur sa distance (DIS SET).', 'Remets le partiel à zéro et repars.'])}` },
-      { t: 'quiz', title: 'Diagnostic 1', q: 'Roadbook / Terratrip : case 2 = 1,20 / 1,25 · case 3 = 2,60 / 2,70 · case 4 = 4,00 / 4,15', choices: [{ t: 'Dérive : environ +3,7 %, l’écart grandit', ok: true, why: '+50 m, +100 m, +150 m : l’écart grandit avec la distance. Il faut refaire l’étalonnage.' }, { t: 'Écart ponctuel', why: 'Un écart ponctuel resterait stable d’une case à l’autre.' }, { t: 'Tout va bien', why: '150 m à 4 km, c’est trop pour trouver une case.' }] },
-      { t: 'quiz', title: 'Diagnostic 2', q: 'Roadbook / Terratrip : case 2 = 1,20 / 1,20 · case 3 = 2,60 / 2,95 · case 4 = 4,00 / 4,35', choices: [{ t: 'Écart ponctuel de 350 m entre les cases 2 et 3 : un détour', ok: true, why: 'L’écart saute puis reste stable. Il suffit de recaler sur un repère sûr.' }, { t: 'Dérive', why: 'Une dérive grandirait encore entre les cases 3 et 4.' }, { t: 'Il faut refaire l’étalonnage', why: 'Non : l’étalonnage est bon (1,20 / 1,20, puis écart constant).' }] },
-      { t: 'task', title: 'À toi : total effacé par erreur', html: `<p>Ton copilote a effacé le total par erreur. Tu arrives à la <b>case 12, confirmée à 7,85 km</b> : recale le total et prépare la case suivante.</p>`, setup: (d) => { d.total = 1.65; d.inter = 0.42; }, check: (c) => near(c.dev.total, 7.85, 0.0005) && near(c.dev.inter, 0, 0.005) && has(c.ev, 'disset'), expect: 'TOTAL 7,85 · PARTIEL 0,00', hint: 'DIS SET, 0 0 7 8 5, CLR du bas ; puis CLR du bas encore pour le partiel.' },
+      { t: 'quiz', title: 'Diagnostic 1', rb: { rows: [[2, 1.20, 1.25], [3, 2.60, 2.70], [4, 4.00, 4.15]] }, q: 'Roadbook / Terratrip : case 2 = 1,20 / 1,25 · case 3 = 2,60 / 2,70 · case 4 = 4,00 / 4,15', choices: [{ t: 'Dérive : environ +3,7 %, l’écart grandit', ok: true, why: '+50 m, +100 m, +150 m : l’écart grandit avec la distance. Il faut refaire l’étalonnage.' }, { t: 'Écart ponctuel', why: 'Un écart ponctuel resterait stable d’une case à l’autre.' }, { t: 'Tout va bien', why: '150 m à 4 km, c’est trop pour trouver une case.' }] },
+      { t: 'quiz', title: 'Diagnostic 2', rb: { rows: [[2, 1.20, 1.20], [3, 2.60, 2.95], [4, 4.00, 4.35]] }, q: 'Roadbook / Terratrip : case 2 = 1,20 / 1,20 · case 3 = 2,60 / 2,95 · case 4 = 4,00 / 4,35', choices: [{ t: 'Écart ponctuel de 350 m entre les cases 2 et 3 : un détour', ok: true, why: 'L’écart saute puis reste stable. Il suffit de recaler sur un repère sûr.' }, { t: 'Dérive', why: 'Une dérive grandirait encore entre les cases 3 et 4.' }, { t: 'Il faut refaire l’étalonnage', why: 'Non : l’étalonnage est bon (1,20 / 1,20, puis écart constant).' }] },
+      { t: 'task', title: 'À toi : total effacé par erreur', rb: { c: 12 }, html: `<p>Ton copilote a effacé le total par erreur. Tu arrives à la <b>case 12, confirmée à 7,85 km</b> : recale le total et prépare la case suivante.</p>`, setup: (d) => { d.total = 1.65; d.inter = 0.42; }, check: (c) => near(c.dev.total, 7.85, 0.0005) && near(c.dev.inter, 0, 0.005) && has(c.ev, 'disset'), expect: 'TOTAL 7,85 · PARTIEL 0,00', hint: 'DIS SET, 0 0 7 8 5, CLR du bas ; puis CLR du bas encore pour le partiel.' },
       { t: 'quiz', title: 'Où se recaler ?', q: 'Après une mauvaise piste, sur quoi te recales-tu ?', choices: [{ t: 'Sur le dernier repère du roadbook que tu as reconnu avec certitude', ok: true, why: 'Seul un repère confirmé donne une distance sûre. Ensuite, DIS SET sur sa distance et partiel à zéro.' }, { t: 'Sur l’endroit où je me rends compte de l’erreur', why: 'Sa distance au roadbook est inconnue.' }, { t: 'Je remets tout à zéro', why: 'Tu perdrais le lien avec les distances totales du roadbook.' }] },
     ],
   },
@@ -389,12 +399,12 @@ export function resetBench(bench) {
   Object.assign(bench, { rolling: false, dist: 0, stopAt: null, done: false, armOnClear: false, armOnDir: false, armed: false, armSeen: 0, ppk: 2196 });
 }
 
-/** Prépare une étape : banc à zéro ; pour un exercice ou une démonstration, appareil allumé dans un état
+/** Prépare une étape : banc à zéro ; pour un exercice, une démonstration ou une étape qui a son réglage, appareil allumé dans un état
  *  propre (écran DIS, sans saisie ni gel, sonde 1, comptage croissant, aucune touche tenue), puis réglage de l'étape.
  *  Appelée à l'arrivée sur l'étape et par « Recommencer l'étape » : on peut toujours repartir de zéro. */
 export function prepareStep(dev, bench, step, active = true) {
   resetBench(bench);
-  if (!active || (step.t !== 'task' && step.t !== 'demo')) return;
+  if (!active || (step.t !== 'task' && step.t !== 'demo' && !step.setup)) return;
   dev.held.clear();
   dev.powered = true; dev.setSwitch(true); dev.on = true;
   Object.assign(dev, { mode: 'DIS', entry: null, calShow: null, frz: null, test: false, err: null, dir: 1, probe: '1' });
@@ -488,6 +498,7 @@ export function runLesson(root, id, go, opts = {}) {
       </div>
       <div class="lesson-dev">
         <div class="mission-pin" id="pin" hidden></div>
+        <div class="rb-ex" id="rbx" hidden></div>
         <div id="ldev"></div>
         <div class="bench card"><h3>Banc de roulage</h3>
           <div class="row"><button class="btn" id="roll">▶ Rouler</button><label>Vitesse <input type="range" id="spd" min="10" max="90" step="5" value="40"> <b id="spdv">40</b> km/h</label><span id="bKm"></span></div>
@@ -576,6 +587,17 @@ export function runLesson(root, id, go, opts = {}) {
   let lastAct = 0, offered = false; // élève immobile sur un exercice : la voix propose de l'aide, une seule fois
   root.addEventListener('pointerdown', () => { lastAct = performance.now(); });
 
+  // la case de roadbook dont parle l'étape : au-dessus de l'appareil sur grand écran, juste avant la consigne sur téléphone
+  const small = window.matchMedia('(max-width: 900px), (max-width: 1000px) and (max-height: 520px) and (orientation: landscape)');
+  const rbx = $('#rbx');
+  const placeCase = () => { (small.matches ? $('#step') : $('#ldev')).before(rbx); };
+  const pointCase = (what) => { $('.lesson-page').dataset.hl = what || ''; };
+  const showCase = (rb) => {
+    pointCase(''); rbx.hidden = !rb; $('.lesson-page').classList.toggle('has-rb', !!rb);
+    rbx.innerHTML = !rb ? '' : rb.rows ? compareHTML(rb.rows) : caseHTML(CASES[rb.c], rb.legend);
+  };
+  placeCase(); small.addEventListener('change', placeCase);
+
   const showStep = (quiet) => {
     lastAct = performance.now(); offered = false;
     token++; lightKeys([]); $('#step').classList.remove('follow'); playing = false; showing = false;
@@ -588,6 +610,7 @@ export function runLesson(root, id, go, opts = {}) {
     preparing = true; try { prepareStep(dev, bench, s, !na); } finally { preparing = false; }
     bench.speed = Number($('#spd').value);
     ev = []; // les événements de la préparation ne comptent pas
+    showCase(s.rb);
     const sg = segments(s.t === 'quiz' ? `<p class="q">${esc(s.q)}</p>` : s.html);
     const usesBench = s.t !== 'info' && s.t !== 'quiz' && s.t !== 'drill' && (bench.stopAt != null || bench.rolling || bench.armOnClear || bench.armOnDir || (s.seq || []).some(x => x.roll) || /banc|roule/i.test(s.html || ''));
     const page = $('.lesson-page'); page.dataset.t = na ? 'info' : s.t; page.classList.toggle('no-bench', !usesBench);
@@ -657,14 +680,14 @@ export function runLesson(root, id, go, opts = {}) {
     box.querySelectorAll('.beat').forEach(e => e.classList.remove('beat'));
     const el = box.querySelector(`[data-seg="${k}"]`); if (el) el.classList.add('beat');
     box.classList.toggle('last', k === beats - 1);
-    lightKeys(el ? keysIn((el.querySelector('dt') || el).textContent) : []);
+    lightKeys(el ? keysIn((el.querySelector('dt') || el).textContent) : []); pointCase(s.rb && s.rb.hl && s.rb.hl[k]);
     const li = root.querySelector('#steps li.cur'); if (li) li.style.setProperty('--p', `${(k + 1) / beats * 100}%`);
     const n = $('#beatN'); if (n) n.textContent = `${k + 1} sur ${beats}`;
     const T = stepSpeech(s); speak(k ? [T[k + 1]] : T.slice(0, 2), { quiet });
     if (k === beats - 1) markDone(); else { updNav(); $('#next').className = 'btn primary'; $('#next').textContent = 'Suivant →'; }
     $('#prev').disabled = i === 0 && k === 0;
   };
-  const allBeats = () => { beats = 0; beat = -1; $('#step').classList.remove('beats'); lightKeys([]); markDone(); };
+  const allBeats = () => { beats = 0; beat = -1; $('#step').classList.remove('beats'); lightKeys([]); pointCase(''); markDone(); };
   const goStep = (k) => { if (k < 0 || k >= L.steps.length) return; i = k; window.scrollTo({ top: 0, behavior: 'instant' }); showStep(); }; // chaque étape commence en haut : sinon la question ou le bouton Rouler restent cachés
 
   // Rejoue une séquence de touches sur l'appareil. Annulée dès qu'on change d'étape.
@@ -808,7 +831,7 @@ export function runLesson(root, id, go, opts = {}) {
   const finished = () => {
     token++;
     bench.rolling = false;
-    fb.hidden = true;
+    fb.hidden = true; showCase(null);
     $('.lesson-text .nav').hidden = true;
     $('#step').classList.add('done-screen'); $('#step').classList.remove('beats'); $('.lesson-page').dataset.t = 'done';
     const last = i; i = -1; paintSteps(); flushLevelUp();
@@ -888,7 +911,7 @@ export function runLesson(root, id, go, opts = {}) {
   };
   showStep();
   requestAnimationFrame(frame);
-  return () => { alive = false; token++; window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
+  return () => { alive = false; token++; small.removeEventListener('change', placeCase); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
 }
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
