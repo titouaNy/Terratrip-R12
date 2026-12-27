@@ -357,7 +357,7 @@ function device() {
         <tr><th>Sur la voiture</th><td><a href="#/voiture">Contrôles à faire sur la R12</a> : interrupteur, essai d’affichage, C1 / C2, base de 1 km.</td></tr>
         <tr><th>Sources</th><td><a href="${MANUAL.url}" target="_blank" rel="noopener">terratrip.com, page manuels</a> (rubrique des modèles arrêtés, « Discontinued »)</td></tr></table>
         <h3>Ce qui change par rapport au GeoTrip</h3>
-        <ul><li>Pas de touche marche/arrêt : on allume avec un <b>interrupteur</b>. Le mode d’emploi le place sur le boîtier, en haut à droite ; sur ta voiture, il peut être caché par le panneau d’encastrement ou remplacé par un interrupteur ajouté au tableau de bord.</li><li><b>Pas de menu</b> : chaque fonction a sa touche (CAL, CAL SET, TIME SET…).</li><li><b>Deux afficheurs</b> : en haut le total (ou l’heure, le chrono…), en bas le partiel.</li><li>Appuis longs de <b>3 s</b>. Pas de correction fine ▲▼, pas d’AVS, pas de GPS.</li></ul>
+        <ul><li>Pas de touche marche/arrêt : on allume avec un <b>interrupteur</b>. D’origine, il est sur le boîtier, en haut à droite ; sur ta voiture, il peut être caché par le panneau d’encastrement ou remplacé par un interrupteur ajouté au tableau de bord.</li><li><b>Pas de menu</b> : chaque fonction a sa touche (CAL, CAL SET, TIME SET…).</li><li><b>Deux afficheurs</b> : en haut le total (ou l’heure, le chrono…), en bas le partiel.</li><li>Appuis longs de <b>3 s</b>. Pas de correction fine ▲▼, pas d’AVS, pas de GPS.</li></ul>
         ${warns.length ? `<div class="warn-box"><b>À vérifier sur ta voiture :</b><ul>${warns.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : '<p class="ok-t">Profil complet.</p>'}
       </div>
       <form class="card" id="f"><h2>Ma configuration</h2>

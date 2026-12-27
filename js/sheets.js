@@ -65,7 +65,7 @@ const sheetKeys = () => fiche('f-touches', 'Les 12 touches', 'Placées comme sur
     const t = `<p><b>${KEY_TEXT[id][0]}</b>${KEY_TEXT[id][1]}</p>`;
     return `<div class="${col ? 't-r' : 't-l'}">${col ? key(id) + t : t + key(id)}</div>`;
   }).join('')}</div>`,
-'Rôle des deux CLR : sur l’écran des distances (DIS). Terratrip 303 PLUS, d’après son mode d’emploi.');
+'Rôle des deux CLR : sur l’écran des distances (DIS). Terratrip 303 PLUS.');
 
 // ---------------------------------------------------------------- 2. les gestes, présentés comme un roadbook
 const row = (title, how, screen) => `<div class="g-row"><h3>${title}</h3><div class="g-how">${how}</div><div class="g-scr">${screen}</div></div>`;
