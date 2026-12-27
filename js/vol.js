@@ -76,7 +76,7 @@ function blocksNear(t, reach) {
   const z = { left: t.left - reach - 60, right: t.right + reach + 60, top: t.top - reach - 60, bottom: t.bottom + reach + 60 };
   const near = (r) => r.width > 0 && r.height > 0 && r.right > z.left && r.left < z.right && r.bottom > z.top && r.top < z.bottom;
   const out = [], root = $('#view'), big = innerWidth * innerHeight * .3;
-  for (const e of all('button, a, input, select, summary, kbd, img, svg, canvas, video, dl, table, .tt-lcd, .choice, .card .row', root)) {
+  for (const e of all('button, a, input, select, summary, kbd, img, svg, canvas, video, dl, table, .tt-lcd, .rb-ex-c, .choice, .card .row', root)) {
     const r = e.getBoundingClientRect();
     if (near(r) && (r.width * r.height < big || e.matches('button, .tt-lcd'))) out.push(e.matches('.tt-switch') ? { left: r.left - 14, right: r.right + 10, top: r.top - 6, bottom: r.bottom + 6 } : r); // une grande photo de fond n'est pas un obstacle
   }
