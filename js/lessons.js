@@ -582,7 +582,7 @@ export function runLesson(root, id, go, opts = {}) {
     const c = cited[citedAt];
     if (!c) return;
     if (c.screen ? e.type !== 'screen' || e.screen !== c.screen : e.type !== 'key' || c.key !== e.key) return;
-    citedAt++; paintCited(); nextLine();
+    citedAt++; $('#step').classList.remove('follow'); paintCited(); nextLine();
   }
 
   const doneSteps = new Set(); // étapes validées dans cette session
@@ -614,7 +614,7 @@ export function runLesson(root, id, go, opts = {}) {
     const box = $('#step'); if (!box) return;
     box.querySelectorAll('.reading').forEach(e => e.classList.remove('reading'));
     const el = k > 0 ? box.querySelector(`[data-seg="${k - 1}"]`) : null;
-    box.classList.toggle('follow', !!el);
+    box.classList.toggle('follow', !!el && !citedAt); // dès le premier geste, plus rien n'est estompé : l'élève suit ses touches
     if (!el) return paintCited();
     el.classList.add('reading');
     if (cited.length) paintCited(); else lightKeys(L.steps[i] && L.steps[i].t === 'quiz' ? [] : keysIn((el.querySelector('dt') || el).textContent));
