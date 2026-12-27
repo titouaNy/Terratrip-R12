@@ -200,3 +200,36 @@ test('case 7 : CLR du bas avant la fin du roulage reste une erreur', () => {
   assert.equal(t.expected({ type: 'key', key: 'ENTER' }, { done: false }), false); assert.equal(t.early(), true);
   assert.equal(t.expected({ type: 'key', key: 'ENTER' }, { done: true }), true); assert.equal(t.early(), false);
 });
+
+// ---------------------------------------------------------------- la case de roadbook montrée pendant la leçon
+import { CASES } from '../js/lessons.js';
+import { caseHTML, compareHTML } from '../js/tulip.js';
+
+const virgule = (v) => v.toFixed(2).replace('.', ',');
+
+test('une étape qui parle d’une case précise la montre, avec les mêmes distances', () => {
+  let n = 0;
+  for (const L of LESSONS) for (const s of L.steps) {
+    const txt = `${s.q || ''} ${s.html || ''}`.replace(/<[^>]+>/g, '');
+    const nums = [...txt.matchAll(/\bcase (\d+)/g)].map((m) => Number(m[1]));
+    if (!nums.length) continue;
+    const id = `${L.id} / ${s.title}`; n++;
+    assert.ok(s.rb, `${id} : la case ${nums[0]} n’est pas montrée`);
+    if (s.rb.rows) {
+      assert.deepEqual(s.rb.rows.map((r) => r[0]), nums, id);
+      for (const [k, a, b] of s.rb.rows) assert.ok(txt.includes(`case ${k} = ${virgule(a)} / ${virgule(b)}`), `${id} : case ${k}`);
+    } else {
+      assert.ok(nums.every((k) => k === s.rb.c), id);
+      assert.ok((txt + (s.choices || []).map((c) => c.t).join(' ')).includes(virgule(CASES[s.rb.c].total)), `${id} : distance totale différente`);
+    }
+  }
+  assert.ok(n >= 7);
+});
+
+test('la case montrée porte ses deux distances et son numéro', () => {
+  for (const c of Object.values(CASES)) {
+    const h = caseHTML(c, true);
+    for (const x of [virgule(c.total), virgule(c.partial), `<i>${c.n}</i>`, 'class="tulip"']) assert.ok(h.includes(x), `case ${c.n} : ${x}`);
+  }
+  assert.ok(compareHTML([[2, 1.2, 1.25]]).includes('1,25'));
+});
